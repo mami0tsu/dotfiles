@@ -21,7 +21,7 @@ workflows:
         - 'determinatesystems/nix-installer-action@v22'
     '.github/workflows/renovate.yaml':
         - 'actions/checkout@v6.1.0'
-        - 'actions/create-github-app-token@v3.3.0'
+        - 'actions/create-github-app-token@v3.4.0'
         - 'actions/setup-node@v6.5.0'
         - 'determinatesystems/nix-installer-action@v22'
         - 'pnpm/action-setup@v6.0.10'
@@ -43,9 +43,9 @@ dependencies:
         commit: 'sha1-d23441a48e516b6c34aea4fa41551a30e30af803'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v3.3.0':
-        ref: 'v3.3.0'
-        commit: 'sha1-64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
+    'actions/create-github-app-token@v3.4.0':
+        ref: 'v3.4.0'
+        commit: 'sha1-f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
         owner_id: 44036562
         repo_id: 642580244
     'actions/setup-node@v6.5.0':
