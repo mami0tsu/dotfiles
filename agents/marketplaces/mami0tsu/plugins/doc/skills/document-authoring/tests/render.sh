@@ -12,6 +12,16 @@ diff -u "$test_dir/fixtures/blocks.md" stdout.md
 "$author" render --output 'reports with spaces/result.md' "$test_dir/fixtures/blocks.json"
 cmp stdout.md 'reports with spaces/result.md'
 
+"$author" render "$test_dir/fixtures/citations.json" > citations.md
+diff -u "$test_dir/fixtures/citations.md" citations.md
+sed 's/"citations": \["guide"\]/"citations": []/' "$test_dir/fixtures/citations.json" > single.json
+"$author" render single.json > single.md
+grep -Fq '[^guide]: [Operator guide]' single.md
+if grep -Fq '## 参考情報' single.md; then
+    printf '%s\n' 'Unexpected reference list for sources cited only once.' >&2
+    exit 1
+fi
+
 cat > template.md <<'TEMPLATE'
 Title: {{ title }}
 {% for section in sections %}

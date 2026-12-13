@@ -4,11 +4,11 @@
 
 このリポジトリを使う場合は、ルートで `task agent-plugins:deploy:doc` を実行する。
 Codex CLI と Claude Code に `doc` プラグインが登録され、`document-authoring` を選べるようになる。
-ほかの Agent Skills 対応環境では、`document-authoring/` ディレクトリ全体を、その環境が探索する Skill の場所に配置する。
+ほかの Agent Skills 対応環境では、`document-authoring/` ディレクトリ全体を、その環境が探索する Skill の場所に配置する。[^agent-skills]
 
 `cue` と `knap` を実行パスに置く。
 この実装は POSIX シェル、CUE 0.17.1、Knap 0.6.0 で検証した。
-日本語の推敲に Yomiyasu を使う場合は、[公式の導入手順](https://github.com/nanaism/yomiyasu#readme) に従って追加する。
+日本語の推敲に Yomiyasu を使う場合は、公式の導入手順に従って追加する。[^yomiyasu]
 このリポジトリでは `task agent-skills:deploy` で Yomiyasu を含む外部 Skill を展開できる。
 
 ## 実行例
@@ -29,14 +29,30 @@ author="$skill_dir/scripts/author"
 "$author" render --output report.md "$skill_dir/tests/fixtures/document.json"
 ```
 
-`author plan` と `author document` は、検証とデフォルト値の解決を済ませた JSON を標準出力に返す。
-`author render` は入力を再検証し、成功時に Markdown を出力する。
+`author plan` と `author document` は、検証とデフォルト値の解決を済ませた JSON を標準出力に返す。[^cue-export]
+`author render` は入力を再検証し、Knap CLI で Markdown を出力する。[^knap-cli]
 `--output` を省略すると標準出力に返す。
 ファイル出力には `--output` を使うと、スキーマ違反やテンプレートのレンダリングエラーで既存ファイルを上書きせずに済む。
 
 再生成やレビューに使う中間データは、出力とは別の作業ディレクトリに保持する。
 例えば `work/plan.json`、`work/document.json`、`deliverable/report.md`、`deliverable/media/preview.png` という配置なら、画像の `path` は `media/preview.png` になる。
 Markdown と参照するファイルを相対配置のまま渡す。
+
+## 出典の指定
+
+Markdown では、仕様書、原著論文、実測記録などの一次情報を、支える主張の近くに脚注で示す。
+複数箇所で参照した資料は、ファイル末尾の「参考情報」に1件ずつ箇条書きする。
+手書きの Markdown では、本文の `[^source-id]` と脚注定義の `[^source-id]:` に同じ ID を使う。[^markdown-footnotes]
+
+既定テンプレートで出力するには、Document の `sources` に資料の `id` と `title` を登録する。
+公開資料に URL があれば `url` を指定し、手元の測定記録などは資料名と該当箇所が分かる題名を付ける。
+出典を示す Block の `citations` に、その資料の ID を並べる。
+同じ資料を再度引くときは同じ ID を指定する。
+例えば同じ仕様書を本文の段落と表から参照すると、両方に脚注番号が付き、仕様書が「参考情報」に1件載る。
+[入力例](../tests/fixtures/citations.json)と[出力例](../tests/fixtures/citations.md)を参照する。
+
+`author document` は、登録済みの出典から脚注に使う `footnotes` を生成する。
+カスタムテンプレートでは、各 Block の `citations`、`footnotes` の資料情報、複数箇所から参照されたことを示す `repeated` を用いて出力する。[^knap-cli]
 
 ## 設定の差し替え
 
@@ -56,7 +72,7 @@ Markdown と参照するファイルを相対配置のまま渡す。
 }
 ```
 
-指定された値がデフォルト値に優先する。
+指定された値がデフォルト値に優先する。[^cue-defaults]
 未指定の値はデフォルトのまま解決する。
 依頼と文体指定が食い違う場合は依頼に従い、構造上の制約を同時に満たせない場合はその箇所を伝える。
 パスは、設定を使う作業ディレクトリから解決する。
@@ -78,12 +94,12 @@ CLI を直接使う場合も、検証済み設定から必要なフラグを渡�
 制約ファイルは組み込みファイルに合わせて `package authoring` とし、同じ定義名を使う。
 例えば `#Document: { title: =~"^議事録" }` は、既定スキーマと同時に満たす必要がある。
 設定の値にも、`author config --constraints team-config.cue settings.json` で `#Config` の追加制約を適用できる。
-デフォルトが追加制約の範囲から外れる場合は、許容される値を設定に明示する。
-[CUE のデフォルト値](https://cuelang.org/docs/howto/specify-a-default-value-for-a-field/) [CUE の Unification](https://cuelang.org/docs/tour/basics/unification/)
+デフォルトが追加制約の範囲から外れる場合は、許容される値を設定に明示する。[^cue-defaults][^cue-unification]
 
 ## 制約と検証
 
-既定テンプレートは GFM の表とタスクリストを使う。
+既定テンプレートは GFM の表とタスクリストを使う。[^gfm]
+脚注の表示には出力先の対応が要る。[^markdown-footnotes]
 Mermaid はコードブロックとして出力するため、図として表示するには出力先の対応が要る。
 画像参照には相対パスを使い、ディレクトリ名とファイル名には英数字、ドット、アンダースコア、ハイフンを使用できる。
 CUE はパスの形を検証し、実ファイルの存在や内容は出力の確認工程で確かめる。
@@ -95,9 +111,17 @@ CUE はパスの形を検証し、実ファイルの存在や内容は出力の�
 機能テストは Skill のディレクトリから `tests/validate.sh` と `tests/render.sh` を実行する。
 生成品質の確認には [評価ケース](../tests/quality-cases.md) を使う。
 
-## 参照仕様
+[^agent-skills]: [Agent Skills の仕様](https://agentskills.io/specification)と[公式リポジトリ](https://github.com/agentskills/agentskills)
+[^yomiyasu]: [Yomiyasu の導入手順](https://github.com/nanaism/yomiyasu#readme)
+[^cue-export]: [cue export](https://cuelang.org/docs/concept/using-the-cue-export-command/)と[CUE の公式リポジトリ](https://github.com/cue-lang/cue)
+[^knap-cli]: [Knap CLI](https://knap.md/cli)、[条件分岐と反復](https://knap.md/logic)、[公式リポジトリ](https://github.com/obsidianmd/knap)
+[^markdown-footnotes]: [GitHub Docs の脚注の書式](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#footnotes)
+[^cue-defaults]: [CUE のデフォルト値](https://cuelang.org/docs/howto/specify-a-default-value-for-a-field/)
+[^cue-unification]: [CUE の Unification](https://cuelang.org/docs/tour/basics/unification/)
+[^gfm]: [GitHub Flavored Markdown の仕様](https://github.github.com/gfm/)
 
-- [Agent Skills の仕様](https://agentskills.io/specification) と [公式リポジトリ](https://github.com/agentskills/agentskills)
-- [CUE による制約検証](https://cuelang.org/docs/concept/how-cue-enables-data-validation/)、[cue export](https://cuelang.org/docs/concept/using-the-cue-export-command/)、[公式リポジトリ](https://github.com/cue-lang/cue)
-- [Knap CLI](https://knap.md/cli)、[条件分岐・反復](https://knap.md/logic)、[公式リポジトリ](https://github.com/obsidianmd/knap)
-- [GitHub Flavored Markdown の仕様](https://github.github.com/gfm/)
+## 参考情報
+
+- [Knap CLI](https://knap.md/cli)
+- [GitHub Docs の脚注の書式](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#footnotes)
+- [CUE のデフォルト値](https://cuelang.org/docs/howto/specify-a-default-value-for-a-field/)

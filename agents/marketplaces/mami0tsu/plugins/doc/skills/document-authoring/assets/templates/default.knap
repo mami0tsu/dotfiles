@@ -6,8 +6,9 @@
 
 {% endif %}
 {% for block in section.blocks %}
+{% set citations = block.citations | map:id => "[^${id}]" | join:"" %}
 {% if block.kind == "paragraph" %}
-{{ block.text }}
+{{ block.text }}{{ citations }}
 {% elseif block.kind == "unordered-list" %}
 {% for item in block.items %}- {{ item }}{% endfor %}
 {% elseif block.kind == "ordered-list" %}
@@ -28,6 +29,10 @@
 
 {{ block.caption }}
 {% endif %}
+{% if block.kind != "paragraph" and citations %}
+
+{{ citations }}
+{% endif %}
 {% if not loop.last %}
 
 {% endif %}
@@ -36,3 +41,18 @@
 
 {% endif %}
 {% endfor %}
+{% if footnotes %}
+
+{% for note in footnotes %}
+[^{{ note.id }}]: {% if note.url %}[{{ note.title | escape_md }}](<{{ note.url }}>){% else %}{{ note.title | escape_md }}{% endif %}
+{% endfor %}
+{% set repeated = footnotes | where:("repeated", true) %}
+{% if repeated %}
+
+## 参考情報
+
+{% for note in repeated %}
+- {% if note.url %}[{{ note.title | escape_md }}](<{{ note.url }}>){% else %}{{ note.title | escape_md }}{% endif %}
+{% endfor %}
+{% endif %}
+{% endif %}

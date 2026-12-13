@@ -5,8 +5,34 @@ import "list"
 #Document: {
 	title!: #Line
 	sections!: [#Section, ...#Section]
+	sources: *[] | [...#CitationSource]
 
 	_ids: list.UniqueItems & [for section in sections for block in section.blocks {block.id}]
+
+	let SourceIDs = [for source in sources {source.id}]
+	let CitationIDs = [
+		for section in sections for block in section.blocks for id in block.citations {id},
+	]
+	_sourceIDs: list.UniqueItems & SourceIDs
+	_sourceURLs: list.UniqueItems & [for source in sources if source.url != "" {source.url}]
+	_unknownCitationIDs: [] & [for id in CitationIDs if !list.Contains(SourceIDs, id) {id}]
+
+	footnotes: [
+		for source in sources
+		let count = len([for id in CitationIDs if id == source.id {id}])
+		if count > 0 {
+			id:       source.id
+			title:    source.title
+			url:      source.url
+			repeated: count > 1
+		},
+	]
+}
+
+#CitationSource: {
+	id!:    #ID
+	title!: #Line
+	url:    *"" | (#Line & =~"^https?://[^[:space:]<>\\\\]+$")
 }
 
 #Section: {
@@ -17,6 +43,7 @@ import "list"
 #Block: {
 	id!:   #ID
 	kind!: #Kind
+	citations: *[] | ([...#ID] & list.UniqueItems)
 
 	if kind == "paragraph" {
 		text!: #Line

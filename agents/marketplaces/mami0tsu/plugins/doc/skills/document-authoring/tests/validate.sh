@@ -53,7 +53,7 @@ reject '.kind:' "$author" plan invalid.json
 
 "$author" document "$test_dir/fixtures/document.json" > document.json
 grep -Fq '"text": "Send the updated agenda to the team before 10:00."' document.json
-sed '/"text": /d; s/"paragraph",/"paragraph"/' document.json > invalid.json
+printf '%s\n' '{"title":"T","sections":[{"blocks":[{"id":"example","kind":"paragraph"}]}]}' > invalid.json
 reject '.text: field is required' "$author" document invalid.json
 printf '%s\n' '{"title":"T","sections":[{"blocks":[{"id":"same","kind":"paragraph","text":"A"},{"id":"same","kind":"paragraph","text":"B"}]}]}' > invalid.json
 reject 'list.UniqueItems' "$author" document invalid.json
@@ -63,6 +63,12 @@ printf '%s\n' '{"title":"T","sections":[{"blocks":[{"id":"plot","kind":"chart","
 reject '.source: field is required' "$author" document invalid.json
 printf '%s\n' '{"title":"T","sections":[{"blocks":[{"id":"plot","kind":"image","alt":"Trend","path":"assets/../plot.png"}]}]}' > invalid.json
 reject '.path:' "$author" document invalid.json
+printf '%s\n' '{"title":"T","sections":[{"blocks":[{"id":"example","kind":"paragraph","text":"A","citations":["missing"]}]}]}' > invalid.json
+reject '_unknownCitationIDs' "$author" document invalid.json
+printf '%s\n' '{"title":"T","sources":[{"id":"guide","title":"First title"},{"id":"guide","title":"Second title"}],"sections":[{"blocks":[{"id":"example","kind":"paragraph","text":"A"}]}]}' > invalid.json
+reject '_sourceIDs' "$author" document invalid.json
+printf '%s\n' '{"title":"T","sources":[{"id":"one","title":"First title","url":"https://example.test/guide"},{"id":"two","title":"Second title","url":"https://example.test/guide"}],"sections":[{"blocks":[{"id":"example","kind":"paragraph","text":"A"}]}]}' > invalid.json
+reject '_sourceURLs' "$author" document invalid.json
 
 cat > constraints.cue <<'CUE'
 package authoring
