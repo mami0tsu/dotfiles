@@ -13,7 +13,7 @@ Usage:
   author plan [--schema FILE.cue] [--constraints FILE.cue] PLAN.json
   author document [--schema FILE.cue] [--constraints FILE.cue] DOCUMENT.json
   author render [--schema FILE.cue] [--constraints FILE.cue]
-                [--template FILE.md] [--output FILE.md] DOCUMENT.json
+                [--template FILE] [--output FILE.md] DOCUMENT.json
 
 Paths are relative to the current working directory. Output goes to stdout unless --output is given.
 USAGE
@@ -60,7 +60,7 @@ export_json() {
 render_document() {
     require_tool cue
     require_tool knap
-    template_file=$(absolute_file "${template:-$assets/templates/default.md}")
+    template_file=$(absolute_file "${template:-$assets/templates/default.knap}")
     input_file=$(absolute_file "$input")
     set -- "$template_file"
 

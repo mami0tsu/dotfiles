@@ -21,7 +21,7 @@ Title: {{ title }}
 {% endfor %}
 TEMPLATE
 "$author" render --template template.md "$test_dir/fixtures/document.json" > custom.md
-grep -Fxq 'Title: Tomorrow’s agenda' custom.md
+grep -Fxq "Title: Tomorrow’s agenda" custom.md
 grep -Fxq 'Send the updated agenda to the team before 10:00.' custom.md
 
 cat > replacement.cue <<'CUE'
