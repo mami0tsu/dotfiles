@@ -1,0 +1,96 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf 'document-authoring: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    cat <<'USAGE'
+Usage:
+  author config [--constraints FILE.cue] [SETTINGS.json]
+  author plan [--schema FILE.cue] [--constraints FILE.cue] PLAN.json
+  author document [--schema FILE.cue] [--constraints FILE.cue] DOCUMENT.json
+
+Paths are relative to the current working directory. Validated JSON goes to stdout.
+USAGE
+}
+
+require_tool() {
+    command -v "$1" >/dev/null 2>&1 || fail "required executable not found: $1"
+}
+
+absolute_file() {
+    case "$1" in
+        /*) path=$1 ;;
+        *) path=$PWD/$1 ;;
+    esac
+    [ -f "$path" ] && [ -r "$path" ] || fail "cannot read file: $1"
+    printf '%s\n' "$path"
+}
+
+export_json() {
+    expression=$1
+    builtin_schema=$2
+    shift 2
+
+    require_tool cue
+    if [ -n "$schema" ]; then
+        schema_file=$(absolute_file "$schema")
+        set -- "$schema_file"
+    else
+        set -- "$@" "$builtin_schema"
+    fi
+    if [ -n "$constraints" ]; then
+        constraints_file=$(absolute_file "$constraints")
+        set -- "$@" "$constraints_file"
+    fi
+
+    if [ -n "$input" ]; then
+        input_file=$(absolute_file "$input")
+        cue export "$@" --schema "$expression" --out json json: "$input_file"
+    else
+        printf '{}\n' | cue export "$@" --schema "$expression" --out json json: -
+    fi
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    config|plan|document) operation=$1; shift ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+schema=
+constraints=
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --schema)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "$1 needs a CUE file"
+            schema=$2
+            shift 2 ;;
+        --constraints)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "$1 needs a CUE file"
+            constraints=$2
+            shift 2 ;;
+        --) shift; break ;;
+        -*) fail "unknown option: $1" ;;
+        *) break ;;
+    esac
+done
+[ "$#" -le 1 ] || fail "expected one JSON input file"
+input=${1:-}
+
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+assets=$script_dir/../assets
+case "$operation" in
+    config)
+        [ -z "$schema" ] || fail "config does not accept --schema"
+        export_json '#Config' "$assets/config.cue" ;;
+    plan)
+        [ -n "$input" ] || fail "plan requires a JSON file"
+        export_json '#Plan' "$assets/schemas/plan.cue" "$assets/schemas/types.cue" ;;
+    document)
+        [ -n "$input" ] || fail "document requires a JSON file"
+        export_json '#Document' "$assets/schemas/document.cue" "$assets/schemas/types.cue" ;;
+esac

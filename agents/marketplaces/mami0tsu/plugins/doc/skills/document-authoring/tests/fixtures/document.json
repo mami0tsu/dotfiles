@@ -1,0 +1,14 @@
+{
+  "title": "Tomorrow’s agenda",
+  "sections": [
+    {
+      "blocks": [
+        {
+          "id": "next-action",
+          "kind": "paragraph",
+          "text": "Send the updated agenda to the team before 10:00."
+        }
+      ]
+    }
+  ]
+}
