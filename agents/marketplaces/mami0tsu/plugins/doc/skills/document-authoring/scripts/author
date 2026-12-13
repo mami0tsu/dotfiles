@@ -24,6 +24,7 @@ require_tool() {
 }
 
 absolute_file() {
+    # 先頭がハイフンのファイル名も外部ツールのオプションと区別できるよう、絶対パスに直す。
     case "$1" in
         /*) path=$1 ;;
         *) path=$PWD/$1 ;;
@@ -38,12 +39,15 @@ export_json() {
     shift 2
 
     require_tool cue
+    # 差し替えスキーマは入力形式を変えられる。
+    # 組み込みの定義を一緒に渡すと、その制約が残る。
     if [ -n "$schema" ]; then
         schema_file=$(absolute_file "$schema")
         set -- "$schema_file"
     else
         set -- "$@" "$builtin_schema"
     fi
+    # 選んだスキーマと追加制約を同時に評価し、両立しない入力を検出する。
     if [ -n "$constraints" ]; then
         constraints_file=$(absolute_file "$constraints")
         set -- "$@" "$constraints_file"
@@ -53,6 +57,7 @@ export_json() {
         input_file=$(absolute_file "$input")
         cue export "$@" --schema "$expression" --out json json: "$input_file"
     else
+        # 設定を省略した場合も、空の JSON を同じスキーマで評価して既定値を求める。
         printf '{}\n' | cue export "$@" --schema "$expression" --out json json: -
     fi
 }
@@ -69,6 +74,7 @@ render_document() {
             /*) output_file=$output ;;
             *) output_file=$PWD/$output ;;
         esac
+        # 相対パスやリンクを介した上書きも防げるよう、ファイルの実体を比較する。
         if [ "$output_file" -ef "$input_file" ] || [ "$output_file" -ef "$template_file" ]; then
             fail "output would overwrite the input or template: $output"
         fi
@@ -78,6 +84,8 @@ render_document() {
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT
     trap 'exit 1' HUP INT TERM
+    # パイプでつなぐと、CUE が失敗しても Knap が起動する。
+    # 検証が成功してからデータをレンダラーに渡す。
     export_document > "$scratch/document.json"
     knap render "$@" --data "$scratch/document.json"
 }

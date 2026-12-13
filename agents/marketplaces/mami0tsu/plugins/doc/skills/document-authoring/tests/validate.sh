@@ -14,6 +14,7 @@ reject() {
         printf 'Expected rejection: %s\n' "$*" >&2
         exit 1
     fi
+    # 不正な入力で標準出力にデータを出すと、後続処理が受け取ることがある。
     [ ! -s stdout ]
     grep -Fq -- "$expected" stderr || { cat stderr >&2; exit 1; }
 }
@@ -86,6 +87,7 @@ printf '%s\n' '{"title":"Custom title","body":"Custom content"}' > custom.json
 grep -Fq '"body": "Custom content"' custom-output.json
 
 mkdir no-tools
+# CLI が CUE の不在を調べる箇所まで進めるよう、dirname を実行パスに残す。
 ln -s "$(command -v dirname)" no-tools/dirname
 reject 'required executable not found: cue' env PATH="$scratch/no-tools" "$author" config
 printf '%s\n' 'Configuration and schema tests passed.'

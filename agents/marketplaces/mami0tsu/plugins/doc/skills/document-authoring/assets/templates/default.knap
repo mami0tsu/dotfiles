@@ -19,7 +19,8 @@
 {{ block.rows | table:block.headers }}
 {% elseif block.kind == "code" or block.kind == "diagram" %}
 {% set fence = block.source | code_block | split:"\n" | first %}
-{{ fence }}{% if block.kind == "diagram" %}mermaid{% else %}{{ block.language }}{% endif %}
+{# code_block をソースに直接適用すると、末尾の空行がフェンスの外に移る。
+フェンスの長さだけを借り、ソースの空行は内側に保つ。 #}{{ fence }}{% if block.kind == "diagram" %}mermaid{% else %}{{ block.language }}{% endif %}
 {{ block.source | replace:"/\n$/":"" }}
 {{ fence }}
 {% elseif block.kind == "chart" or block.kind == "screenshot" or block.kind == "image" %}
@@ -30,7 +31,7 @@
 {{ block.caption }}
 {% endif %}
 {% if block.kind != "paragraph" and citations %}
-
+{# 表やコードの行に脚注を差し込むと Block の構造が変わるため、直後の行に置く。 #}
 {{ citations }}
 {% endif %}
 {% if not loop.last %}
@@ -42,7 +43,7 @@
 {% endif %}
 {% endfor %}
 {% if footnotes %}
-
+{# 脚注の定義を先に出し、複数箇所で参照した資料の一覧を Markdown ファイルの末尾に置く。 #}
 {% for note in footnotes %}
 [^{{ note.id }}]: {% if note.url %}[{{ note.title | escape_md }}](<{{ note.url }}>){% else %}{{ note.title | escape_md }}{% endif %}
 {% endfor %}
