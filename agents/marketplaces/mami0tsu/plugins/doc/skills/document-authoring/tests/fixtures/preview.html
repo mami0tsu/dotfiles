@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Preview settings</title>
+<style>
+body { font: 20px system-ui; margin: 48px; color: #182235; background: #f5f7fa; }
+main { background: white; padding: 24px 32px 32px; width: 480px; border: 1px solid #c6d0df; border-radius: 12px; }
+h1 { margin-top: 0; font-size: 28px; }
+button { margin-top: 24px; padding: 9px 16px; font: inherit; color: white; background: #174b9b; border: 0; border-radius: 6px; }
+output { display: block; margin-top: 16px; }
+</style>
+<main>
+  <h1>Preview settings</h1>
+  <label><input type="checkbox" id="summary"> Include summary</label><br>
+  <button onclick="document.querySelector('output').textContent = document.querySelector('#summary').checked ? 'Summary enabled' : 'Summary disabled'">Preview</button>
+  <output aria-live="polite"></output>
+</main>
+</html>
