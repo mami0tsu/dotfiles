@@ -12,8 +12,10 @@ Usage:
   author config [--constraints FILE.cue] [SETTINGS.json]
   author plan [--schema FILE.cue] [--constraints FILE.cue] PLAN.json
   author document [--schema FILE.cue] [--constraints FILE.cue] DOCUMENT.json
+  author render [--schema FILE.cue] [--constraints FILE.cue]
+                [--template FILE.md] [--output FILE.md] DOCUMENT.json
 
-Paths are relative to the current working directory. Validated JSON goes to stdout.
+Paths are relative to the current working directory. Output goes to stdout unless --output is given.
 USAGE
 }
 
@@ -55,14 +57,45 @@ export_json() {
     fi
 }
 
+render_document() {
+    require_tool cue
+    require_tool knap
+    template_file=$(absolute_file "${template:-$assets/templates/default.md}")
+    input_file=$(absolute_file "$input")
+    set -- "$template_file"
+
+    if [ -n "$output" ] && [ "$output" != - ]; then
+        case "$output" in
+            /*) output_file=$output ;;
+            *) output_file=$PWD/$output ;;
+        esac
+        if [ "$output_file" -ef "$input_file" ] || [ "$output_file" -ef "$template_file" ]; then
+            fail "output would overwrite the input or template: $output"
+        fi
+        set -- "$@" --output "$output_file"
+    fi
+
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    trap 'exit 1' HUP INT TERM
+    export_document > "$scratch/document.json"
+    knap render "$@" --data "$scratch/document.json"
+}
+
+export_document() {
+    export_json '#Document' "$assets/schemas/document.cue" "$assets/schemas/types.cue"
+}
+
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
-    config|plan|document) operation=$1; shift ;;
+    config|plan|document|render) operation=$1; shift ;;
     *) usage >&2; exit 2 ;;
 esac
 
 schema=
 constraints=
+template=
+output=
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --schema)
@@ -72,6 +105,16 @@ while [ "$#" -gt 0 ]; do
         --constraints)
             [ "$#" -ge 2 ] && [ -n "$2" ] || fail "$1 needs a CUE file"
             constraints=$2
+            shift 2 ;;
+        --template)
+            [ "$operation" = render ] || fail "$1 is only available for render"
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "$1 needs a template file"
+            template=$2
+            shift 2 ;;
+        --output)
+            [ "$operation" = render ] || fail "$1 is only available for render"
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "$1 needs an output file"
+            output=$2
             shift 2 ;;
         --) shift; break ;;
         -*) fail "unknown option: $1" ;;
@@ -92,5 +135,8 @@ case "$operation" in
         export_json '#Plan' "$assets/schemas/plan.cue" "$assets/schemas/types.cue" ;;
     document)
         [ -n "$input" ] || fail "document requires a JSON file"
-        export_json '#Document' "$assets/schemas/document.cue" "$assets/schemas/types.cue" ;;
+        export_document ;;
+    render)
+        [ -n "$input" ] || fail "render requires a JSON file"
+        render_document ;;
 esac
