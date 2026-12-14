@@ -1,0 +1,30 @@
+{
+  "title": "Formats [draft]",
+  "sections": [
+    {
+      "heading": "Text and lists",
+      "blocks": [
+        {"id":"overview","kind":"paragraph","text":"A short **paragraph** with [a link](guide.md)."},
+        {"id":"bullets","kind":"unordered-list","items":["Alpha","Beta"]},
+        {"id":"steps","kind":"ordered-list","items":["Open","Read"]},
+        {"id":"checks","kind":"checklist","items":[{"text":"Gather input","checked":true},{"text":"Review output","checked":false}]}
+      ]
+    },
+    {
+      "heading": "Tables and source",
+      "blocks": [
+        {"id":"comparison","kind":"table","headers":["Mode | Name","Status"],"rows":[["A | B","Ready"],["C","Pending"]]},
+        {"id":"flow","kind":"diagram","source":"flowchart LR\n  A --> B","caption":"The arrow shows the direction of travel."},
+        {"id":"example","kind":"code","language":"markdown","source":"````sh\nprintf 'hi\\n'\n````\n\n"}
+      ]
+    },
+    {
+      "heading": "Assets",
+      "blocks": [
+        {"id":"trend","kind":"chart","path":"media/trend.png","alt":"Upward trend","source":"Fixture data, series 1"},
+        {"id":"screen","kind":"screenshot","path":"media/preview.png","alt":"The [Preview] button","caption":"The Preview button is in the footer.","source":"Fixture UI, preview screen"},
+        {"id":"illustration","kind":"image","path":"media/example.png","alt":"Illustration"}
+      ]
+    }
+  ]
+}

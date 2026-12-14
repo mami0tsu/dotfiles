@@ -1,0 +1,21 @@
+{
+  "purpose": "Remember the next action after the meeting.",
+  "audience": "The meeting organizer tomorrow morning.",
+  "message": "Send the updated agenda before 10:00.",
+  "known": ["The team already has the draft agenda."],
+  "sections": [
+    {
+      "role": "Record the action and deadline.",
+      "blocks": [
+        {
+          "id": "next-action",
+          "kind": "paragraph",
+          "role": "State what to send and when.",
+          "topic": "Updated agenda",
+          "points": ["Send the agenda before 10:00."],
+          "evidence": ["Meeting notes, action items"]
+        }
+      ]
+    }
+  ]
+}
