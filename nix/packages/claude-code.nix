@@ -7,13 +7,13 @@
 mkGithubReleaseArchive rec {
   pname = "claude-code";
   # renovate: datasource=github-releases depName=anthropics/claude-code extractVersion=^v(?<version>.+)$
-  version = "2.1.332";
+  version = "2.1.337";
 
   archiveName = "claude-darwin-arm64.tar.gz";
 
   src = fetchurl {
     url = "https://github.com/anthropics/claude-code/releases/download/v${version}/${archiveName}";
-    hash = "sha256-ltnGdOwdoZuW0fFDEp8aAy9ltZkUIa6sjS8b1MOIHGk=";
+    hash = "sha256-cHvFW87w+J19keHIxwGEFU9ibXWxo1kntDTS5VG8Wvg=";
   };
 
   sourceRoot = ".";
