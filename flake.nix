@@ -74,7 +74,7 @@
         ];
 
       getTestTools = pkgs: [
-        pkgs.cue
+        (pkgs.callPackage ./nix/packages/cue.nix { })
         pkgs.go-task
         (pkgs.python315.withPackages (pythonPackages: [
           pythonPackages.jsonschema
@@ -140,6 +140,8 @@
             ''
         ) (pkgs.lib.filterAttrs (_: package: package.meta ? mainProgram) localPackages)
         // {
+          # CUE のバージョンはサブコマンドで確かめるため、Nixpkgs の検査を使う。
+          cue = localPackages.cue.tests.version;
           git-open-src-syntax = pkgs.runCommand "git-open-src-syntax" { nativeBuildInputs = [ pkgs.zsh ]; } ''
             zsh -n ${localPackages.git-open-src}/git-open
             touch "$out"

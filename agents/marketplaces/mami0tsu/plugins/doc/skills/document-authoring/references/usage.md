@@ -7,7 +7,7 @@ Codex CLI と Claude Code に `doc` プラグインが登録され、`document-a
 ほかの Agent Skills 対応環境では、`document-authoring/` ディレクトリ全体を、その環境が探索する Skill の場所に配置する。[^agent-skills]
 
 `cue` と `knap` を実行パスに置く。
-この実装は POSIX シェル、CUE 0.17.1、Knap 0.6.0 で検証した。
+この実装は POSIX シェル、CUE 0.17.1 と 0.18.0、Knap 0.6.0 で検証した。
 日本語の推敲に Yomiyasu を使う場合は、公式の導入手順に従って追加する。[^yomiyasu]
 このリポジトリでは `task agent-skills:deploy` で Yomiyasu を含む外部 Skill を展開できる。
 
