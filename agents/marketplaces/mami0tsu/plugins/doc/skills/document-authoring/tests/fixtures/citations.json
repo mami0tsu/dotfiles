@@ -1,0 +1,33 @@
+{
+  "title": "Citations",
+  "sources": [
+    {"id": "guide", "title": "Operator guide", "url": "https://example.test/guide#settings"},
+    {"id": "record", "title": "Observation record"},
+    {"id": "unused", "title": "Unused document"}
+  ],
+  "sections": [
+    {
+      "heading": "Observation",
+      "blocks": [
+        {
+          "id": "claim",
+          "kind": "paragraph",
+          "text": "The result matched the documented behavior.",
+          "citations": ["guide", "record"]
+        }
+      ]
+    },
+    {
+      "heading": "Settings",
+      "blocks": [
+        {
+          "id": "comparison",
+          "kind": "table",
+          "headers": ["Setting", "Value"],
+          "rows": [["Preview", "Enabled"]],
+          "citations": ["guide"]
+        }
+      ]
+    }
+  ]
+}

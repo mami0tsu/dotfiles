@@ -12,6 +12,7 @@ output { display: block; margin-top: 16px; }
 <main>
   <h1>Preview settings</h1>
   <label><input type="checkbox" id="summary"> Include summary</label><br>
+  <!-- 操作後の画面を初期画面と区別できるよう、Preview を押したときに結果を表示する。 -->
   <button onclick="document.querySelector('output').textContent = document.querySelector('#summary').checked ? 'Summary enabled' : 'Summary disabled'">Preview</button>
   <output aria-live="polite"></output>
 </main>
