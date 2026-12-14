@@ -14,6 +14,7 @@ in
   claude-desktop = callPackage ./claude-desktop.nix { };
   codex = callPackage ./codex.nix { inherit mkGithubReleaseArchive; };
   codex-desktop = callPackage ./codex-desktop.nix { };
+  cue = callPackage ./cue.nix { };
   difit = callPackage ./difit.nix { inherit nodejs; };
   gh-aw = callPackage ./gh-aw.nix { inherit mkGithubReleaseBinary; };
   gh-stack = callPackage ./gh-stack.nix { inherit mkGithubReleaseBinary; };
