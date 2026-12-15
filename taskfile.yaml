@@ -34,7 +34,6 @@ tasks:
       - task --dry agent-plugins:deploy
       - task --dry agent-plugins:deploy:dev
       - task --dry agent-plugins:deploy:doc
-      - task --dry agent-plugins:deploy:mami0tsu
       - task --dry agent-plugins:deploy:factory
       - task --dry agent-plugins:migrate
       - task --dry agent-skills:clean
