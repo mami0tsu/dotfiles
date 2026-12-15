@@ -6,7 +6,7 @@ vars:
   dev_plugin_ref: 'dev@{{.agent_plugin_marketplace_name}}'
   doc_plugin_ref: 'doc@{{.agent_plugin_marketplace_name}}'
   factory_plugin_ref: 'factory@{{.agent_plugin_marketplace_name}}'
-  mami0tsu_plugin_ref: 'mami0tsu@{{.agent_plugin_marketplace_name}}'
+  retired_mami0tsu_plugin_ref: 'mami0tsu@{{.agent_plugin_marketplace_name}}'
   development_plugin_ref: 'development@{{.agent_plugin_marketplace_name}}'
   documentation_plugin_ref: 'documentation@{{.agent_plugin_marketplace_name}}'
   development_plugin_legacy_ref: 'development@{{.agent_plugin_legacy_marketplace_name}}'
@@ -33,9 +33,9 @@ tasks:
   deploy:
     desc: Install all agent plugins in Codex CLI and Claude Code.
     cmds:
+      - task: clean:mami0tsu
       - task: deploy:dev
       - task: deploy:doc
-      - task: deploy:mami0tsu
       - task: deploy:factory
 
   deploy:dev:
@@ -53,14 +53,6 @@ tasks:
       - task: deploy-plugin
         vars:
           PLUGIN_REF: '{{.doc_plugin_ref}}'
-
-  deploy:mami0tsu:
-    desc: Deploy the mami0tsu plugin to Codex CLI and Claude Code.
-    cmds:
-      - task: clean:mami0tsu
-      - task: deploy-plugin
-        vars:
-          PLUGIN_REF: '{{.mami0tsu_plugin_ref}}'
 
   deploy:factory:
     desc: Deploy the factory plugin to Codex CLI and Claude Code.
@@ -98,11 +90,13 @@ tasks:
           PLUGIN_REF: '{{.documentation_plugin_ref}}'
 
   clean:mami0tsu:
-    desc: Remove the mami0tsu plugin from Codex CLI and Claude Code.
+    desc: Uninstall the retired mami0tsu plugin from Codex CLI and Claude Code.
+    silent: true
     cmds:
-      - task: clean-plugin
+      - codex plugin remove "{{.retired_mami0tsu_plugin_ref}}" >/dev/null
+      - task: claude:uninstall-plugin-if-installed
         vars:
-          PLUGIN_REF: '{{.mami0tsu_plugin_ref}}'
+          PLUGIN_REF: '{{.retired_mami0tsu_plugin_ref}}'
 
   clean:factory:
     desc: Remove the factory plugin from Codex CLI and Claude Code.

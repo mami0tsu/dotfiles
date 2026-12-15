@@ -347,21 +347,6 @@ dependencies:
     .agents/skills/yomiyasu/scripts/yomiyasu_hook.py: sha256:2b5611ae6075af3046100197f438874727480859bcc9c11ee4845ce952c172ee
     .agents/skills/yomiyasu/scripts/yomiyasu_lint.py: sha256:bde745c46242ab0a923503bbe5488178f2b503e972498112e46df2ec79559767
   content_hash: sha256:f88b5551d606efdff3a10e1e6b3d5900e373cb25f9cafdbe08840c76af36508b
-- repo_url: ryonakae/dotfiles
-  name: dig
-  host: github.com
-  resolved_commit: a6fe9681dce1c76053c772c284a360e478d1ae50
-  resolved_ref: a6fe9681dce1c76053c772c284a360e478d1ae50
-  version: unknown
-  virtual_path: config/.agents/skills/dig
-  is_virtual: true
-  package_type: claude_skill
-  deployed_files:
-  - .agents/skills/dig
-  - .agents/skills/dig/SKILL.md
-  deployed_file_hashes:
-    .agents/skills/dig/SKILL.md: sha256:080c071f9ad9b0edfd678e15655e5f541ec149f99cc80f9c35906dafabc43db9
-  content_hash: sha256:51228b47ea567d02821896216284da39ebd61c657a590846410c97cdece82172
 - repo_url: yusukebe/ax
   name: ax
   host: github.com
@@ -1096,24 +1081,6 @@ deployments:
   - yusukebe/ax
   active_owner: yusukebe/ax
   content_hash: sha256:5260ca0152141ca4b71c02c1506092bd46da1915e69cd811c7db44e0ba97cc2e
-- kind: project-relative
-  target: agent-skills
-  value: .agents/skills/dig
-  runtime: null
-  scope: project
-  owners:
-  - ryonakae/dotfiles/config/.agents/skills/dig
-  active_owner: ryonakae/dotfiles/config/.agents/skills/dig
-  content_hash: null
-- kind: project-relative
-  target: agent-skills
-  value: .agents/skills/dig/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - ryonakae/dotfiles/config/.agents/skills/dig
-  active_owner: ryonakae/dotfiles/config/.agents/skills/dig
-  content_hash: sha256:080c071f9ad9b0edfd678e15655e5f541ec149f99cc80f9c35906dafabc43db9
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/gh-stack
