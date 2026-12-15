@@ -1,6 +1,6 @@
 ---
 name: design-flow
-description: 生の要求または既存 ticket から、保存先を確定し、dig と専門 sub-agent の独立検証を経て、人間が承認した設計、受け入れ条件、PR 分割、ticket 関係、stack 順序を作る。実装前の設計、単一 PR または複数 PR の計画、未対応 Wiki への設計保存が必要なときに使う。
+description: 生の要求または既存 ticket から、保存先を確定し、人間への確認と専門 sub-agent の独立検証を経て、承認済みの設計、受け入れ条件、PR 分割、ticket 関係、stack 順序を作る。実装前の設計、単一 PR または複数 PR の計画、未対応 Wiki への設計保存が必要なときに使う。
 ---
 
 # Design Flow
@@ -37,8 +37,10 @@ ticket system への書き込みには、[ticket-usage](../ticket-usage/SKILL.md
 
 ## 設計を作る
 
-承認済み設計がない場合は、実行環境で利用できる `dig` skill を必ず使う。
+承認済み設計がない場合は、要求、既存設計、関連するコードから未決の設計判断を洗い出す。
 各質問の前に repository と ticket の関連箇所を調べ、調査で確定できる内容を人間へ聞かない。
+調査で確定できない判断は一問ずつ人間に確認し、選択肢、推奨案、その根拠を添える。
+回答で判断が確定したら、その内容と根拠を設計に反映する。
 
 設計は [成果物 contract](references/artifact-contract.md) のすべての field を満たすまで具体化する。
 root ticket を提案する場合は、title だけでなく、container、description、assignee、state も承認対象として確定する。
@@ -60,7 +62,7 @@ root ticket を提案する場合は、title だけでなく、container、descr
 作成者の結論、期待する回答、他の sub-agent の finding は渡さない。
 
 finding は根拠と再検証条件を添えて重複排除する。
-誤検知または根拠不足だけを除外し、未解決の finding が一件でもあれば `dig`へ戻す。
+誤検知または根拠不足だけを除外し、未解決の finding が一件でもあれば「設計を作る」に戻る。
 修正後は同じ sub-agent に新しい設計案を渡し、finding がなくなるまで繰り返す。
 
 ## 人間の承認を得る
@@ -70,7 +72,7 @@ finding は根拠と再検証条件を添えて重複排除する。
 少なくとも、設計判断、受け入れ条件と検証方法、PR 分割、親子関係、block 関係、branch、base、stack 順序、正本本文を承認してもらう。
 repository を正本にする場合は、対象 path と設計文書を含める PR も承認対象にする。
 
-訂正または未解決の疑問が返った場合は `dig`へ戻し、同じ sub-agent で再検証する。
+訂正または未解決の疑問が返った場合は「設計を作る」に戻り、修正後に同じ sub-agent で再検証する。
 明示的な承認が得られるまで ticket の作成、分割、更新へ進まない。
 
 ## 保存を準備する
@@ -122,7 +124,7 @@ workflow ID を受け取っている場合は、保存後に正本 URLまたは�
 
 - 保存先を人間が確定していない。
 - 既存設計の正本または承認範囲を確認できない。
-- `dig`に未決事項が残っている。
+- 未決の設計判断が残っている。
 - 必要な sub-agent 検証を完了できない。
 - actionable finding が残っている。
 - 人間が成果物全体を承認していない。
