@@ -176,30 +176,18 @@ tasks:
       - |
         marketplace_name="{{.MARKETPLACE_NAME}}"
         marketplace_dir="{{.MARKETPLACE_DIR}}"
-        marketplace_list="$(claude plugin marketplace list)"
-        marketplace_configured=false
-        if printf '%s\n' "$marketplace_list" | grep -Eq "^[[:space:]]*[^[:space:]]?[[:space:]]*${marketplace_name}$"; then
-          marketplace_configured=true
-        fi
-        marketplace_root="$(printf '%s\n' "$marketplace_list" | awk -v name="$marketplace_name" '
-          $0 ~ "^[[:space:]]*[^[:space:]]?[[:space:]]*" name "$" { found = 1; next }
-          found && $0 ~ /^[[:space:]]*Source: Directory \(/ {
-            sub(/^.*Source: Directory \(/, "")
-            sub(/\).*$/, "")
-            print
-            exit
-          }
+        marketplace_source="$(claude plugin marketplace list --json | gojq -r --arg name "$marketplace_name" '
+          .[] | select(.name == $name) | if .source == "directory" then .path else .source end
         ')"
 
-        if [[ "$marketplace_configured" == true && "$marketplace_root" != "$marketplace_dir" ]]; then
-          claude plugin marketplace remove "$marketplace_name"
-          marketplace_configured=false
-          marketplace_root=""
+        if [[ "$marketplace_source" -ef "$marketplace_dir" ]]; then
+          exit 0
         fi
 
-        if [[ "$marketplace_configured" == false ]]; then
-          claude plugin marketplace add "$marketplace_dir"
+        if [[ -n "$marketplace_source" ]]; then
+          claude plugin marketplace remove "$marketplace_name"
         fi
+        claude plugin marketplace add "$marketplace_dir"
 
   claude:install-plugin:
     internal: true
@@ -215,9 +203,11 @@ tasks:
     cmds:
       - |
         marketplace_name="{{.MARKETPLACE_NAME}}"
-        marketplace_list="$(claude plugin marketplace list)"
+        configured_name="$(claude plugin marketplace list --json | gojq -r --arg name "$marketplace_name" '
+          .[] | select(.name == $name) | .name
+        ')"
 
-        if printf '%s\n' "$marketplace_list" | grep -Eq "^[[:space:]]*[^[:space:]]?[[:space:]]*${marketplace_name}$"; then
+        if [[ -n "$configured_name" ]]; then
           claude plugin marketplace remove "$marketplace_name"
         fi
 
@@ -240,14 +230,16 @@ tasks:
       - |
         marketplace_name="{{.MARKETPLACE_NAME}}"
         marketplace_dir="{{.MARKETPLACE_DIR}}"
-        if ! marketplace_list="$(codex plugin marketplace list)"; then
+        if ! marketplace_list="$(codex plugin marketplace list --json)"; then
           codex plugin marketplace remove "$marketplace_name"
           codex plugin marketplace add "$marketplace_dir"
           exit 0
         fi
-        marketplace_root="$(printf '%s\n' "$marketplace_list" | awk -v name="$marketplace_name" '$1 == name { print $2; exit }')"
+        marketplace_root="$(printf '%s\n' "$marketplace_list" | gojq -r --arg name "$marketplace_name" '
+          .marketplaces[] | select(.name == $name) | .root
+        ')"
 
-        if [[ -n "$marketplace_root" && "$marketplace_root" != "$marketplace_dir" ]]; then
+        if [[ -n "$marketplace_root" && ! "$marketplace_root" -ef "$marketplace_dir" ]]; then
           codex plugin marketplace remove "$marketplace_name"
           marketplace_root=""
         fi
@@ -270,9 +262,11 @@ tasks:
     cmds:
       - |
         marketplace_name="{{.MARKETPLACE_NAME}}"
-        marketplace_list="$(codex plugin marketplace list)"
+        configured_name="$(codex plugin marketplace list --json | gojq -r --arg name "$marketplace_name" '
+          .marketplaces[] | select(.name == $name) | .name
+        ')"
 
-        if printf '%s\n' "$marketplace_list" | awk 'NR > 1 { print $1 }' | grep -Fxq "$marketplace_name"; then
+        if [[ -n "$configured_name" ]]; then
           codex plugin marketplace remove "$marketplace_name"
         fi
 
