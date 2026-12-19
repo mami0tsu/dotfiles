@@ -74,15 +74,34 @@ tasks:
 
   lock:
     desc: Regenerate the APM lockfile from the skill manifest.
-    dir: '{{.REPO_ROOT}}/agents/skills'
     cmds:
-      - apm lock
+      - task: regenerate-lock
 
   update:
     desc: Update locked APM skill dependencies without deploying them.
+    cmds:
+      - task: regenerate-lock
+        vars:
+          LOCK_ARGS: --update
+
+  regenerate-lock:
+    internal: true
     dir: '{{.REPO_ROOT}}/agents/skills'
     cmds:
-      - apm lock --update
+      - |
+        source_dir="$PWD"
+        staging_dir="$(mktemp -d)"
+        trap 'rm -r "$staging_dir"' EXIT
+
+        cp apm.yml "$staging_dir/"
+        if [[ -f apm.lock.yaml ]]; then
+          cp apm.lock.yaml "$staging_dir/"
+        fi
+
+        cd "$staging_dir"
+        apm lock {{.LOCK_ARGS | default ""}}
+        apm install {{.apm_skills_install_args}} --no-frozen
+        cp apm.lock.yaml "$source_dir/apm.lock.yaml"
 
   link:
     internal: true

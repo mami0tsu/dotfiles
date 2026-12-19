@@ -42,12 +42,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v22
+        uses: DeterminateSystems/nix-installer-action@v23
 
       # Git 管理下の .sh を対象にし、従来どおり error レベルで失敗させる
       # NUL 区切りで空白を含むファイル名に対応し、対象がなければ実行しない

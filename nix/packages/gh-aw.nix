@@ -7,12 +7,12 @@
 mkGithubReleaseBinary rec {
   pname = "gh-aw";
   # renovate: datasource=github-releases depName=github/gh-aw extractVersion=^v(?<version>.+)$
-  version = "0.93.5";
+  version = "1.4.8";
   assetName = "darwin-arm64";
 
   src = fetchurl {
     url = "https://github.com/github/gh-aw/releases/download/v${version}/${assetName}";
-    hash = "sha256-8HC/MixtqZCsr9gwCT1uezNqX+ZpDBlVAFVUmWM/o+c=";
+    hash = "sha256-VOhItCbiKVNAaAhXGs2h3vARNZa7W2Z0dGdaaYYJ0vI=";
   };
 
   executable = "gh-aw";

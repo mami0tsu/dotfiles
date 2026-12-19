@@ -9,13 +9,13 @@
 mkGithubReleaseArchive rec {
   pname = "apm";
   # renovate: datasource=github-releases depName=microsoft/apm extractVersion=^v(?<version>.+)$
-  version = "0.39.4";
+  version = "1.0.0";
   assetName = "apm-darwin-arm64";
   archiveName = "${assetName}.tar.gz";
 
   src = fetchurl {
     url = "https://github.com/microsoft/apm/releases/download/v${version}/${archiveName}";
-    hash = "sha256-MqI1AFIzG1XxwS+NychHVQx+VJIqP7/A53U2teTds1c=";
+    hash = "sha256-Cv/Pe+8XHEclN0xrArT0jWappbJHxri0taKrYFtSZx8=";
   };
 
   sourceRoot = assetName;

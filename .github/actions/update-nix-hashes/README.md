@@ -1,7 +1,7 @@
 # Update Nix hashes
 
 Renovate が Nix パッケージや textlint の依存関係を変更した後に、hash を更新するローカルアクションです。
-実行には Node.js 24、Git、flake に対応した Nix を使います。
+実行には Node.js 24 以降、Git、flake に対応した Nix を使います。
 コミット済みの `dist/index.js` を使うため、実行時に依存パッケージをインストールする必要はありません。
 
 リポジトリをチェックアウトして Nix を導入した後、ワークフローから次のように呼び出します。
@@ -37,7 +37,7 @@ pnpm の共通バージョンは、リポジトリルートの `package.json` �
 CI と Renovate も、ルートのバージョン指定を使います。
 
 Node.js の共通バージョンは、ルートの `package.json` の `engines.node` で指定します。
-CI の `setup-node` と、Nix で構築する textlint と difit はこの指定を参照します。
+CI の `setup-node`、Home Manager で導入する Node.js、Nix で構築する textlint、difit、knap はこの指定を参照します。
 アクションの `runs.using: node24` は GitHub Actions が提供する実行環境の指定です。
 メジャーバージョンを変更する場合は、`runs.using` と `@types/node` の対応も確認します。
 

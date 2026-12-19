@@ -8,20 +8,20 @@ let
 in
 {
   home.packages = with pkgs; [
-    bat # v0.26.1
+    bat # v0.27.0
     coreutils # v9.12
-    curl # v8.22.0
-    delta # v0.20.1
-    d2 # v0.9.0
+    curl # v8.23.0
+    delta # v0.25.0
+    d2 # v0.11.0
     eza # v0.23.5
     findutils # v4.11.0
     gnugrep # v3.12
     gnused # v4.10
-    gojq # v0.12.19
+    gojq # v0.12.21
     # jq
     sops # v3.13.3
     tree # v2.3.2
-    ripgrep # v15.2.0
+    ripgrep # v16.0.0
 
     awscli2 # v2.36.31
     localPackages.apm
@@ -33,18 +33,19 @@ in
     localPackages.cue
     localPackages.difit
     localPackages.knap
-    docker_29 # v29.9.1
-    fzf # v0.74.5
-    ghq # v1.10.1
+    docker_29 # v29.10.1
+    fzf # v0.76.0
+    ghq # v1.12.0
     git-secrets # v1.3.0
     go-task # v3.53.1
-    tree-sitter # v0.26.11
+    tree-sitter # v0.27.1
 
-    deno # v2.9.7
+    deno # v2.9.8
     fnm # v1.39.0
-    go_1_27 # v1.27.3
-    rustup # v1.29.2
-    tenv # v4.15.1
-    uv # v0.13.4
+    go_1_27 # v1.27.4
+    localPackages.nodejs
+    rustup # v1.29.3
+    tenv # v4.16.9
+    uv # v0.13.13
   ];
 }

@@ -163,32 +163,32 @@ in
     owner = "Shougo";
     repo = "ddu.vim";
     # renovate: datasource=git-refs packageName=https://github.com/Shougo/ddu.vim currentValue=main
-    rev = "7190c51ec461211ea1c06d74d577b5a29cc43d8c";
-    hash = "sha256-/YnFsHzLd19DMhQen/ZKIWSlZau9j9EqKaMCs+9dsKE=";
+    rev = "11804f1d7ee709ebaf4d6aaa2a7ae06e7da5e592";
+    hash = "sha256-AiJuxCrc05JrG43srbvgVzAqkj7UT+5h6A57ZNt4n2o=";
   };
   ddu-commands-vim = buildPlugin {
     pname = "ddu-commands-vim";
     owner = "Shougo";
     repo = "ddu-commands.vim";
     # renovate: datasource=git-refs packageName=https://github.com/Shougo/ddu-commands.vim currentValue=main
-    rev = "a2f7be0be57f3440e5130238816c62a486a79c74";
-    hash = "sha256-D/1liN0tuqCjhzZmrv+r2Sgd6aSt/kHkPlINmm1P9UM=";
+    rev = "17ce3ff47baea6b3a38509221e95cdf90c9c3021";
+    hash = "sha256-Pcrhb2iNK4mH1ygB1gE0Ve8IVNAGW+6jrjyY0qLDMWo=";
   };
   ddu-ui-ff = buildPlugin {
     pname = "ddu-ui-ff";
     owner = "Shougo";
     repo = "ddu-ui-ff";
     # renovate: datasource=git-refs packageName=https://github.com/Shougo/ddu-ui-ff currentValue=main
-    rev = "38c0c5d93a6c877ddb6e47371491d02b0b4a8ab9";
-    hash = "sha256-dsfGFKLxSpShtTyFbltI38xv+uqviDuzAYOBgsX+T+M=";
+    rev = "40f4e67a45a9daa35c8df1c8f45a84bba5500124";
+    hash = "sha256-z/AN1DYUQ7Axpjq+yOeCiWEFnuWYquvMcZkUYxSa1pk=";
   };
   ddu-ui-filer = buildPlugin {
     pname = "ddu-ui-filer";
     owner = "Shougo";
     repo = "ddu-ui-filer";
     # renovate: datasource=git-refs packageName=https://github.com/Shougo/ddu-ui-filer currentValue=main
-    rev = "9cf6e7b1a6632eaf1c5af8a8ac89191efc879fff";
-    hash = "sha256-2GdhNuh8mZxpYNmOT0wdzSsWJBTeD/JXpUSKwtdD6eY=";
+    rev = "0dd1fd06988f98d2e83afb7df88f41ecd6822df0";
+    hash = "sha256-JvYwkZ/kjP8PlUojH0/h8HQXDwRJF7fOfNr1EBBc0KA=";
   };
   ddu-source-buffer = buildPlugin {
     pname = "ddu-source-buffer";
@@ -235,16 +235,16 @@ in
     owner = "Shougo";
     repo = "ddu-kind-file";
     # renovate: datasource=git-refs packageName=https://github.com/Shougo/ddu-kind-file currentValue=main
-    rev = "649be2f0eee8296ea7772d1916dceb873feac3ce";
-    hash = "sha256-vR7TRZrKK4A5tPnZxS3DYo+exvvi71AzvojOccOdYuk=";
+    rev = "0360d94a0fe63e92fcb5ea07d2398eb60686e703";
+    hash = "sha256-epuwN8ZmKGu4WWDpPB82g7I5xBza2tG93cQKkl/ERbM=";
   };
   ddu-kind-word = buildPlugin {
     pname = "ddu-kind-word";
     owner = "Shougo";
     repo = "ddu-kind-word";
     # renovate: datasource=git-refs packageName=https://github.com/Shougo/ddu-kind-word currentValue=main
-    rev = "4d4b6f707887eb6fe0a2e99410d434db100981b4";
-    hash = "sha256-nLH0HvPxzl5G9SQRJ1fXXKQ9i7yhoIdqxT0oySFDP98=";
+    rev = "4dde5da9de2b1f612d64a59dca4213547e493943";
+    hash = "sha256-Y2GqTkYIXaUrj0bn/Z5DH1iJZ4sjawF3tE+ZO3dNQXM=";
   };
   ddu-filter-matcher_files = buildPlugin {
     pname = "ddu-filter-matcher_files";
@@ -291,8 +291,8 @@ in
     owner = "svampkorg";
     repo = "moody.nvim";
     # renovate: datasource=git-refs packageName=https://github.com/svampkorg/moody.nvim currentValue=main
-    rev = "a969f9e4325a3b2c225df3b635e1fd62f1769029";
-    hash = "sha256-GrulZ/xvPjpo/xCGgxua6LOVWbANTWxZ0G3/btHoTW8=";
+    rev = "2d82cdaac7d853f1ab9ea6d740a4a3bb3999e08b";
+    hash = "sha256-mtpNXa9279wNm5rT0A/F8fUzN3ChUKbPNpzw5hzixMw=";
     nvimSkipModules = [ "moody.statuscolumn" ];
   };
 }

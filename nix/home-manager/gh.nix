@@ -10,6 +10,7 @@ in
   programs.gh = {
     enable = true;
     extensions = [
+      localPackages.gh-actions-lock
       localPackages.gh-stack
       localPackages.gh-aw
     ];

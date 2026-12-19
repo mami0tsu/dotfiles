@@ -7,11 +7,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "claude-desktop";
-  version = "3.6556.2";
+  version = "19.39161.4";
 
   src = fetchurl {
-    url = "https://downloads.claude.ai/releases/darwin/universal/${version}/Claude-20c019a1e61fa5b687616af57d31f97bb3181723.zip";
-    hash = "sha256-Xz42vQxQDw4CzKhISPXK9FM3IRfsZkFT2xh7NydUxno=";
+    url = "https://downloads.claude.ai/releases/darwin/universal/${version}/Claude-bdcc341237f0c18e7a65968e2f60a781969860d6.zip";
+    hash = "sha256-jMmZONvR8kejvkujS18mSzPYZWoS5BJqDs+9f7RU3uI=";
   };
 
   nativeBuildInputs = [ unzip ];

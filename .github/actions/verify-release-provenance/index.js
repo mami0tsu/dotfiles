@@ -14,12 +14,13 @@ function run(command, args) {
 
 // リリース情報を持つパッケージを Nix 定義から取得し、対象一覧の重複管理を避ける
 function discoverReleases(execute = run) {
-  const expression = `packages: builtins.listToAttrs (builtins.concatMap
-    (name: let package = packages.\${name}; in
-      if package ? passthru.release then [{ inherit name; value = package.passthru.release; }] else [])
-    (builtins.attrNames packages))`;
+  const expression = `systems: builtins.concatMap (system:
+    let packages = systems.\${system}; in
+    builtins.concatMap (name: let package = packages.\${name}; in
+      if package ? passthru.release then [[name package.passthru.release]] else [])
+      (builtins.attrNames packages)) (builtins.attrNames systems)`;
   return JSON.parse(execute('nix', [
-    'eval', '--json', '.#packages.aarch64-darwin', '--apply', expression,
+    'eval', '--json', '.#packages', '--apply', expression,
   ]));
 }
 
@@ -28,14 +29,14 @@ function selectReleases(releases, changedFiles) {
   const sharedChange = changedFiles.some((file) =>
     file.startsWith('.github/actions/verify-release-provenance/')
     || file === '.github/workflows/nix-package-provenance.yaml'
+    || file === 'flake.nix'
     || file === 'nix/packages/default.nix'
     || file.startsWith('nix/packages/lib/'));
   const changedNames = new Set(changedFiles
     .filter((file) => /^nix\/packages\/[^/]+\.nix$/.test(file))
     .map((file) => basename(file, '.nix')));
-  const entries = Object.entries(releases);
-  const changed = entries.filter(([name]) => changedNames.has(name));
-  return sharedChange || changed.length === 0 ? entries : changed;
+  const changed = releases.filter(([name]) => changedNames.has(name));
+  return sharedChange || changed.length === 0 ? releases : changed;
 }
 
 function getAttestations(owner, repo, digest, execute = run) {
@@ -60,7 +61,7 @@ function verifyRelease(name, release, execute = run) {
   }
   const directory = mkdtempSync(join(tmpdir(), 'release-provenance-'));
   try {
-    console.log(`Verifying ${name}: ${owner}/${repo} ${tag}`);
+    console.log(`Verifying ${name}: ${owner}/${repo} ${tag} ${asset}`);
     execute('gh', ['release', 'download', tag, '--repo', `${owner}/${repo}`, '--pattern', asset, '--dir', directory]);
     const assetPath = join(directory, asset);
     const digest = `sha256:${createHash('sha256').update(readFileSync(assetPath)).digest('hex')}`;
@@ -75,20 +76,22 @@ function verifyRelease(name, release, execute = run) {
       const payload = Buffer.from(bundle.dsseEnvelope.payload, 'base64').toString('utf8');
       return JSON.parse(payload).predicateType;
     }));
-    // 暗号学的な検証は GitHub CLI に任せ、独自実装しない
     for (const predicateType of predicateTypes) {
       if (typeof predicateType !== 'string') throw new Error('Invalid attestation predicate type');
-      if (predicateType.startsWith('https://in-toto.io/attestation/release/')) {
-        const output = execute('gh', ['release', 'verify-asset', tag, assetPath, '--repo', `${owner}/${repo}`]);
-        console.log(output);
-      } else if (predicateType === 'https://slsa.dev/provenance/v1') {
-        const output = execute('gh', [
-          'attestation', 'verify', assetPath, '--bundle', bundlePath,
-          '--repo', `${owner}/${repo}`, '--predicate-type', predicateType,
-          '--source-ref', `refs/tags/${tag}`,
-        ]);
-        console.log(output);
-      }
+    }
+    // リリースの証明で配布物とタグの対応を検証する
+    const hasReleaseAttestation = [...predicateTypes].some((type) => type.startsWith('https://in-toto.io/attestation/release/'));
+    if (hasReleaseAttestation) {
+      console.log(execute('gh', ['release', 'verify-asset', tag, assetPath, '--repo', `${owner}/${repo}`]));
+    }
+    // リリースの証明がない場合は、SLSA の取得元がタグと一致することを要求する
+    const slsa = 'https://slsa.dev/provenance/v1';
+    if (predicateTypes.has(slsa)) {
+      console.log(execute('gh', [
+        'attestation', 'verify', assetPath, '--bundle', bundlePath,
+        '--repo', `${owner}/${repo}`, '--predicate-type', slsa,
+        ...(hasReleaseAttestation ? [] : ['--source-ref', `refs/tags/${tag}`]),
+      ]));
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
