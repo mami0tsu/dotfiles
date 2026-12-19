@@ -58,6 +58,7 @@ jobs:
         uses: actions/setup-node@v6.5.0
         with:
           node-version-file: package.json
+          check-latest: true
           package-manager-cache: false
 
       - name: Set up pnpm
@@ -128,6 +129,7 @@ jobs:
         uses: actions/setup-node@v6.5.0
         with:
           node-version-file: package.json
+          check-latest: true
           package-manager-cache: false
 
       - name: Set up pnpm

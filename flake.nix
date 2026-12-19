@@ -2,13 +2,13 @@
   description = "";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/901c54c08bdc20e00c2b3c73716b97497b1b3c74"; # nixpkgs-unstable
+    nixpkgs.url = "github:nixos/nixpkgs/a72d333baf3f2a2165b118a0dda3d96b8fd82ce7"; # master
     home-manager = {
-      url = "github:nix-community/home-manager/2cd3234928f60bbff695a7ee56115ef7799c47cd"; # master
+      url = "github:nix-community/home-manager/6249d08823f93dc35cb6fdfaeab58acce9de216a"; # master
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/bb0b90dbd54e207100de72b5dcbe3188c98a4b69"; # master
+      url = "github:nix-darwin/nix-darwin/6243c96409db44b509eb82bd0fefb04944c30bea"; # master
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixvim = {
@@ -16,11 +16,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-homebrew = {
-      url = "github:zhaofengli/nix-homebrew/c11cccfdd36dd69b5323d70d354b2853379c2426"; # main
+      url = "github:zhaofengli/nix-homebrew/b279e781fbfede43b2b20e7278cf3c5312ca3301"; # main
       inputs.brew-src.follows = "brew-src";
     };
     brew-src = {
-      url = "github:Homebrew/brew/7.0.10";
+      url = "github:Homebrew/brew/7.0.21";
       flake = false;
     };
   };
@@ -74,7 +74,7 @@
         ];
 
       getTestTools = pkgs: [
-        (pkgs.callPackage ./nix/packages/cue.nix { })
+        pkgs.cue
         pkgs.go-task
         (pkgs.python315.withPackages (pythonPackages: [
           pythonPackages.jsonschema

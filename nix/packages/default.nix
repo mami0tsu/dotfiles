@@ -8,13 +8,15 @@ let
   mkGithubReleaseArchive = callPackage ./lib/mk-github-release-archive.nix { };
 in
 {
+  inherit nodejs;
+
   apm = callPackage ./apm.nix { inherit mkGithubReleaseArchive; };
   ax = callPackage ./ax.nix { inherit mkGithubReleaseBinary; };
   claude-code = callPackage ./claude-code.nix { inherit mkGithubReleaseArchive; };
   claude-desktop = callPackage ./claude-desktop.nix { };
   codex = callPackage ./codex.nix { inherit mkGithubReleaseArchive; };
   codex-desktop = callPackage ./codex-desktop.nix { };
-  cue = callPackage ./cue.nix { };
+  inherit (pkgs) cue;
   difit = callPackage ./difit.nix { inherit nodejs; };
   gh-aw = callPackage ./gh-aw.nix { inherit mkGithubReleaseBinary; };
   gh-stack = callPackage ./gh-stack.nix { inherit mkGithubReleaseBinary; };
