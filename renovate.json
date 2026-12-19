@@ -98,13 +98,29 @@
       }
     },
     {
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["github/gh-actions-lock"],
+      "postUpgradeTasks": {
+        "commands": [
+          "node .github/actions/update-nix-hashes/dist/index.js",
+          "gh-actions-lock --ignore-local-actions --no-interactive"
+        ],
+        "fileFilters": [
+          "flake.nix",
+          "nix/**/*.nix",
+          ".github/workflows/**",
+          ".github/actions/**"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
       "matchManagers": [
         "github-actions"
       ],
       "postUpgradeTasks": {
         "commands": [
-          "gh extension install github/gh-actions-lock --pin v0.4.1",
-          "gh actions-lock --ignore-local-actions --no-interactive"
+          "gh-actions-lock --ignore-local-actions --no-interactive"
         ],
         "fileFilters": [
           ".github/workflows/**",

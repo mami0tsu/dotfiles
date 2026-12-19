@@ -7,6 +7,7 @@ type Mode = "changed" | "all" | "check";
 const pluginFile = "nix/home-manager/nixvim/legacy-plugins.nix";
 const sourcePackages = new Set(["git-open-src", "zsh-defer-src"]);
 const releasePackages = new Set(["apm", "ax", "claude-code", "codex", "gh-aw", "gh-stack", "git-wt", "roots"]);
+const multiPlatformReleasePackages = new Set(["arbitre", "gh-actions-lock"]);
 const hashLine = /^([\t ]*)hash[\t ]*=[\t ]*"([^"\r\n]+)";[\t ]*$/gm;
 
 function run(command: string, args: string[]): string {
@@ -74,8 +75,25 @@ function updateWithNixUpdate(packageName: string): void {
   nix("run", "nixpkgs#nix-update", "--", "--flake", "--system", system, "--version=skip", packageName);
 }
 
+function updateMultiPlatformRelease(file: string, packageName: string): void {
+  const content = readFileSync(file, "utf8");
+  const hashes = new Map<string, string>();
+  for (const system of ["aarch64-darwin", "aarch64-linux", "x86_64-linux"]) {
+    const url = nix("eval", "--raw", `.#packages.${system}.${packageName}.src.url`).trim();
+    hashes.set(system, prefetchHash(url));
+  }
+  const updated = content.replace(/^([\t ]*)([\w-]+) = "sha256-[^"\r\n]+";$/gm, (line, indent: string, system: string) => {
+    const hash = hashes.get(system);
+    if (!hash) return line;
+    hashes.delete(system);
+    return `${indent}${system} = "${hash}";`;
+  });
+  if (hashes.size) throw new Error(`Missing ${packageName} hashes for ${[...hashes.keys()].join(", ")}`);
+  writeAtomically(file, updated);
+}
+
 function updateChangedPackages(): void {
-  const changedFiles = run("git", ["diff", "--name-only", "-z", "HEAD", "--", "nix/packages"]).split("\0");
+  const changedFiles = run("git", ["diff", "--diff-filter=ACMR", "--name-only", "-z", "HEAD", "--", "nix/packages"]).split("\0");
   for (const file of changedFiles) {
     if (dirname(file) !== "nix/packages" || !file.endsWith(".nix") || file === "nix/packages/default.nix") {
       continue;
@@ -83,6 +101,8 @@ function updateChangedPackages(): void {
     const packageName = basename(file, ".nix");
     if (sourcePackages.has(packageName)) {
       updateSourcePackage(file);
+    } else if (multiPlatformReleasePackages.has(packageName)) {
+      updateMultiPlatformRelease(file, packageName);
     } else if (releasePackages.has(packageName)) {
       const url = nix("eval", "--raw", `.#packages.aarch64-darwin.${packageName}.src.url`).trim();
       replaceSingleHash(file, prefetchHash(url));

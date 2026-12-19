@@ -9,6 +9,10 @@ on:
     paths:
       - .github/actions/update-nix-hashes/**
       - .github/workflows/renovate.yaml
+      - flake.nix
+      - flake.lock
+      - nix/packages/arbitre.nix
+      - nix/packages/gh-actions-lock.nix
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -18,6 +22,10 @@ on:
     paths:
       - .github/actions/update-nix-hashes/**
       - .github/workflows/renovate.yaml
+      - flake.nix
+      - flake.lock
+      - nix/packages/arbitre.nix
+      - nix/packages/gh-actions-lock.nix
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -85,10 +93,9 @@ jobs:
           test "$(nix eval --impure --raw --expr builtins.storeDir)" = /nix/store
           nix run nixpkgs#nix-update -- --help > /dev/null
 
-      - name: Verify Linux package hash update
+      - name: Verify Linux packages
         run: |
-          nix run nixpkgs#nix-update -- --flake --system x86_64-linux --version=skip jactionlint
-          git diff --exit-code -- nix/packages/jactionlint.nix
+          nix build --no-link .#packages.x86_64-linux.arbitre .#packages.x86_64-linux.gh-actions-lock
 
       - name: Run Nix hash action
         # このチェックアウトで再ビルドしたアクションを検証する
@@ -147,6 +154,12 @@ jobs:
           test "$(nix eval --impure --raw --expr builtins.storeDir)" = /nix/store
           nix run nixpkgs#nix-update -- --help > /dev/null
 
+      # Renovate が依存を更新する前に main で固定した CLI を用意する
+      - name: Install gh-actions-lock
+        run: |
+          lock_path=$(nix build --no-link --print-out-paths .#gh-actions-lock)
+          echo "$lock_path/bin" >> "$GITHUB_PATH"
+
       - name: Run Renovate
         run: pnpm dlx renovate
         env:
@@ -154,8 +167,7 @@ jobs:
           # postUpgradeTasks ではハッシュ更新、ビルド、公式 CLI による lockfile 更新を許可する
           RENOVATE_ALLOWED_COMMANDS: >-
             ["^node \\.github/actions/update-nix-hashes/dist/index\\.js$",
-             "^gh extension install github/gh-actions-lock --pin v0\\.4\\.1$",
-             "^gh actions-lock --ignore-local-actions --no-interactive$",
+             "^gh-actions-lock --ignore-local-actions --no-interactive$",
              "^pnpm --dir \\.github/actions/update-nix-hashes (install --frozen-lockfile --ignore-scripts|run build)$"]
           # ランナーに導入した Nix と Node.js、pnpm、gh をそのまま使う
           RENOVATE_BINARY_SOURCE: global

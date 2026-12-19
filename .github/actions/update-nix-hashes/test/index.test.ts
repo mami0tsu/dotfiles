@@ -84,6 +84,32 @@ test("release hash uses flat SRI and preserves file mode", (t) => {
   assert.ok(f.calls().some((args) => args[0] === "store" && !args.includes("--unpack") && args.at(-1) === "https://example.invalid/tool.tar.gz"));
 });
 
+test("multi-platform releases update the hashes for every supported system", (t) => {
+  const f = fixture(t);
+  const systems = ["aarch64-darwin", "aarch64-linux", "x86_64-linux"];
+  const content = systems.map((system) => `  ${system} = "${oldHash}";`).join("\n");
+  const packages = ["arbitre", "gh-actions-lock"];
+  for (const name of packages) {
+    f.write(`nix/packages/${name}.nix`, content);
+    f.git("add", `nix/packages/${name}.nix`);
+  }
+  f.run();
+  for (const name of packages) {
+    assert.equal(f.read(`nix/packages/${name}.nix`), content.replaceAll(oldHash, newHash));
+    for (const system of systems) {
+      assert.ok(f.calls().some((args) => args.at(-1) === `.#packages.${system}.${name}.src.url`));
+    }
+  }
+  assert.equal(f.calls().filter((args) => args[0] === "store").length, systems.length * packages.length);
+});
+
+test("deleted packages are skipped", (t) => {
+  const f = fixture(t);
+  f.git("rm", "nix/packages/codex.nix");
+  f.run();
+  assert.deepEqual(f.calls(), [flakeCheck]);
+});
+
 test("source and changed plugin hashes use unpacked sources", (t) => {
   const f = fixture(t);
   f.write("nix/packages/git-open-src.nix", source(newRevision));

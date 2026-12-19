@@ -1,6 +1,6 @@
 ---
-# GitHub Actions のワークフローとローカルアクションを jactionlint で検証する
-name: jactionlint
+# GitHub Actions のワークフローとローカルアクションを arbitre で検証する
+name: arbitre
 
 # ワークフロー、ローカルアクション、lint 環境の変更を検証する
 on:
@@ -9,11 +9,11 @@ on:
     paths:
       - .github/workflows/**/*.y{a,}ml
       - .github/**/action.y{a,}ml
-      - .github/jactionlint.yaml
+      - .github/arbitre.yaml
       - flake.lock
       - flake.nix
       - nix/packages/default.nix
-      - nix/packages/jactionlint.nix
+      - nix/packages/arbitre.nix
       - nix/packages/textlint.nix
       - .github/textlint/**
       - package.json
@@ -22,11 +22,11 @@ on:
     paths:
       - .github/workflows/**/*.y{a,}ml
       - .github/**/action.y{a,}ml
-      - .github/jactionlint.yaml
+      - .github/arbitre.yaml
       - flake.lock
       - flake.nix
       - nix/packages/default.nix
-      - nix/packages/jactionlint.nix
+      - nix/packages/arbitre.nix
       - nix/packages/textlint.nix
       - .github/textlint/**
       - package.json
@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   lint:
-    name: jactionlint
+    name: arbitre
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     permissions:
@@ -56,5 +56,5 @@ jobs:
         uses: DeterminateSystems/nix-installer-action@v22
 
       # Nix で固定したツールを使い、診断を GitHub の注釈として出力する
-      - name: jactionlint
-        run: nix develop .#lint -c jactionlint --format github --strict-exit
+      - name: arbitre
+        run: nix develop .#lint -c arbitre --format github --strict-exit

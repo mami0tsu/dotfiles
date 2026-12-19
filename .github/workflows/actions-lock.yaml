@@ -9,11 +9,21 @@ on:
     paths:
       - .github/workflows/**
       - .github/**/action.y{a,}ml
+      - flake.nix
+      - flake.lock
+      - nix/packages/default.nix
+      - nix/packages/gh-actions-lock.nix
+      - nix/packages/lib/mk-github-release-binary.nix
   push:
     branches: [main]
     paths:
       - .github/workflows/**
       - .github/**/action.y{a,}ml
+      - flake.nix
+      - flake.lock
+      - nix/packages/default.nix
+      - nix/packages/gh-actions-lock.nix
+      - nix/packages/lib/mk-github-release-binary.nix
 
 # 権限はジョブごとに必要なものだけを付与する
 permissions: {}
@@ -36,10 +46,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v22
+
       # 公式 CLI で lockfile の不足と固定コミットの到達可能性を検証する
       - name: Verify workflow dependency lockfile
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh extension install github/gh-actions-lock --pin v0.4.1
-          gh actions-lock --verify --ignore-local-actions --no-interactive
+        run: nix run .#gh-actions-lock -- --verify --ignore-local-actions --no-interactive
