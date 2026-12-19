@@ -58,19 +58,19 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6.5.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: package.json
           check-latest: true
           package-manager-cache: false
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6.0.10
+        uses: pnpm/action-setup@v6.1.1
         with:
           package_json_file: package.json
           run_install: false
@@ -86,7 +86,7 @@ jobs:
           pnpm test
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v22
+        uses: DeterminateSystems/nix-installer-action@v23
 
       - name: Verify Nix update tools
         run: |
@@ -114,7 +114,7 @@ jobs:
       # ワークフローを含む依存更新を、このリポジトリに限定した App トークンで行う
       - name: Create GitHub App Token
         id: app-token
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           client-id: ${{ vars.RENOVATE_CLIENT_ID }}
           private-key: ${{ secrets.RENOVATE_PRIVATE_KEY }}
@@ -127,27 +127,27 @@ jobs:
           permission-workflows: write
 
       - name: Checkout
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6.5.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: package.json
           check-latest: true
           package-manager-cache: false
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6.0.10
+        uses: pnpm/action-setup@v6.1.1
         with:
           package_json_file: package.json
           run_install: false
 
       # 通常の /nix/store を使い、公式バイナリキャッシュから更新ツールを取得する
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v22
+        uses: DeterminateSystems/nix-installer-action@v23
 
       - name: Verify Nix update tools
         run: |

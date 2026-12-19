@@ -4,64 +4,64 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/actions-lock.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/arbitre.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/neovim-smoke-test.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/magic-nix-cache-action@v13'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/magic-nix-cache-action@v15'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/nix-config-test.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/magic-nix-cache-action@v13'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/magic-nix-cache-action@v15'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/nix-package-provenance.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/renovate.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'actions/create-github-app-token@v3.3.0'
-        - 'actions/setup-node@v6.5.0'
-        - 'determinatesystems/nix-installer-action@v22'
-        - 'pnpm/action-setup@v6.0.10'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/create-github-app-token@v3.5.0'
+        - 'actions/setup-node@v7.2.0'
+        - 'determinatesystems/nix-installer-action@v23'
+        - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/shellcheck.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/taskfile-test.yaml':
-        - 'actions/checkout@v6.1.0'
+        - 'actions/checkout@v7.0.1'
         - 'go-task/setup-task@v2.2.0'
     '.github/workflows/textlint.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/nix-installer-action@v23'
     '.github/workflows/yamllint.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'determinatesystems/nix-installer-action@v22'
+        - 'actions/checkout@v7.0.1'
+        - 'determinatesystems/nix-installer-action@v23'
 dependencies:
-    'actions/checkout@v6.1.0':
-        ref: 'v6.1.0'
-        commit: 'sha1-d23441a48e516b6c34aea4fa41551a30e30af803'
+    'actions/checkout@v7.0.1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v3.3.0':
-        ref: 'v3.3.0'
-        commit: 'sha1-64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
+    'actions/create-github-app-token@v3.5.0':
+        ref: 'v3.5.0'
+        commit: 'sha1-acaece7d8da19e4b5d04e168913c70a76932682e'
         owner_id: 44036562
         repo_id: 642580244
-    'actions/setup-node@v6.5.0':
-        ref: 'v6.5.0'
-        commit: 'sha1-249970729cb0ef3589644e2896645e5dc5ba9c38'
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'determinatesystems/magic-nix-cache-action@v13':
-        ref: 'v13'
-        commit: 'sha1-565684385bcd71bad329742eefe8d12f2e765b39'
+    'determinatesystems/magic-nix-cache-action@v15':
+        ref: 'v15'
+        commit: 'sha1-84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7'
         owner_id: 80991770
         repo_id: 657706878
-    'determinatesystems/nix-installer-action@v22':
-        ref: 'v22'
-        commit: 'sha1-ef8a148080ab6020fd15196c2084a2eea5ff2d25'
+    'determinatesystems/nix-installer-action@v23':
+        ref: 'v23'
+        commit: 'sha1-3138316df39ed29be04236d7ffc686fa525866aa'
         owner_id: 80991770
         repo_id: 588678074
     'go-task/setup-task@v2.2.0':
@@ -69,8 +69,8 @@ dependencies:
         commit: 'sha1-a00fbb05ce67b35648be3c78cbc9fd85354c757e'
         owner_id: 26048825
         repo_id: 1054141549
-    'pnpm/action-setup@v6.0.10':
-        ref: 'v6.0.10'
-        commit: 'sha1-0977fd99725f1db4007ccb2928dbb4e90d06cc86'
+    'pnpm/action-setup@v6.1.1':
+        ref: 'v6.1.1'
+        commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
         owner_id: 21320719
         repo_id: 262289747

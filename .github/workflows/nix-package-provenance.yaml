@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           # PR の base と head を比較できるように履歴を取得する
           fetch-depth: 0
           persist-credentials: false
-      - uses: DeterminateSystems/nix-installer-action@v22
+      - uses: DeterminateSystems/nix-installer-action@v23
       # 外部通信を模擬し、対象選定と証明の検証処理をテストする
       - name: Test provenance action
         run: node --test .github/actions/verify-release-provenance/test/*.test.js
