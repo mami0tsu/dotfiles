@@ -30,7 +30,7 @@ stdenvNoCC.mkDerivation {
     src = ../../.github/textlint;
     fetcherVersion = 5;
     inherit pnpm;
-    hash = "sha256-ZkC+Lgy/g7zRX8hM4WjgliBOxO9UKEsu38Il5e9bj2k=";
+    hash = "sha256-psFlT403Gum+PmGG/ClIH39cmZ+Sdiogmg7E1zyc3Kc=";
   };
 
   dontBuild = true;
