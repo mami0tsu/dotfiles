@@ -1,0 +1,15 @@
+{
+  "name": "authoring",
+  "version": "0.5.1",
+  "description": "文書作成用プラグイン",
+  "author": {
+    "name": "mami0tsu"
+  },
+  "repository": "https://github.com/mami0tsu/dotfiles",
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "writing",
+    "workflow"
+  ]
+}

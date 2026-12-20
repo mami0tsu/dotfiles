@@ -35,6 +35,9 @@ tasks:
       - task --dry agent-plugins:deploy:authoring
       - task --dry agent-plugins:deploy:factory
       - task --dry agent-plugins:migrate
+      - task --dry agent-plugins:sync-manifests
+      - task --dry agent-plugins:prepare-codex-marketplace
+      - task --dry agent-plugins:validate
       - task --dry agent-skills:clean
       - task --dry agent-skills:deploy
       - task --dry agent-skills:lock

@@ -89,7 +89,7 @@ task agent-plugins:clean:factory
 ```
 
 全体の `deploy` と `clean` も factory を対象にします。
-Codex CLI はルート manifest、Claude Code は `.claude-plugin/plugin.json` を使います。
+Codex CLI と Claude Code 用の互換ファイルは、ルートの `plugin.json` から [marketplace の生成タスク](../../README.md#マニフェストの更新と検証)で生成します。
 
 ## 公開資料
 

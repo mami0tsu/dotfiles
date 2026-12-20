@@ -10,12 +10,14 @@ on:
       - .github/workflows/taskfile-test.yaml
       - taskfile.yaml
       - taskfiles/**
+      - agents/marketplaces/mami0tsu/**
   push:
     branches: [main]
     paths:
       - .github/workflows/taskfile-test.yaml
       - taskfile.yaml
       - taskfiles/**
+      - agents/marketplaces/mami0tsu/**
 
 # 権限はジョブごとに必要なものだけを付与する
 permissions: {}
@@ -46,3 +48,12 @@ jobs:
       # リポジトリで定義した Taskfile 検証タスクを実行する
       - name: Test Taskfile
         run: task validate:taskfile
+
+      - name: Install uv
+        run: pipx install uv==0.11.28
+
+      - name: Validate Agent Plugins
+        run: task agent-plugins:validate
+
+      - name: Generate Codex marketplace
+        run: task agent-plugins:prepare-codex-marketplace
