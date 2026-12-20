@@ -125,6 +125,14 @@
           pkgs = import nixpkgs { inherit system; };
         in
         {
+          agent-plugins = pkgs.mkShellNoCC {
+            packages = [
+              pkgs.git
+              pkgs.go-task
+              pkgs.python3
+              pkgs.uv
+            ];
+          };
           lint = pkgs.mkShellNoCC {
             packages = getLintTools pkgs;
           };
