@@ -2,25 +2,26 @@
 
 ## インストール
 
-このリポジトリを使う場合は、ルートで `task agent-plugins:deploy:doc` を実行する。
-Codex CLI と Claude Code に `doc` プラグインが登録され、`document-authoring` を選べるようになる。
-ほかの Agent Skills 対応環境では、`document-authoring/` ディレクトリ全体を、その環境が探索する Skill の場所に配置する。[^agent-skills]
+このリポジトリを使う場合は、ルートで `task agent-plugins:deploy:authoring` を実行する。
+Codex CLI と Claude Code に `authoring` プラグインが登録され、`authoring:workflow` を選べるようになる。
+ほかの Agent Skills 対応環境では、`workflow/`、`japanese-tech-writing/`、`cognitive-rhythm-writing/` の3つのディレクトリを、その環境が探索する Skill の場所に配置する。[^agent-skills]
+プラグイン名による修飾が使えない環境では、`authoring:` を省いた Skill 名で呼び出す。
 
 `cue` と `knap` を実行パスに置く。
 この実装は POSIX シェル、CUE 0.17.1 と 0.18.0、Knap 0.6.0 で検証した。
-日本語の推敲に Yomiyasu を使う場合は、公式の導入手順に従って追加する。[^yomiyasu]
+日本語の文書を扱う場合は、公式の導入手順に従って Yomiyasu を追加する。[^yomiyasu]
 このリポジトリでは `task agent-skills:deploy` で Yomiyasu を含む外部 Skill を展開できる。
 
 ## 実行例
 
-依頼の例は「作業ディレクトリに、会議資料から決定事項と次の担当をまとめた Markdown を作って。document-authoring を使って」です。
+依頼の例は「作業ディレクトリに、会議資料から決定事項と次の担当をまとめた Markdown を作って。authoring:workflow を使って」です。
 Agent は読み手と目的を確かめ、Plan を検証してから Document を作り、推敲と確認を経て出力する。
 
 構造化済みのデータがあれば、CLI を直接実行できる。
 次は出力を保持する作業ディレクトリで実行する例です。
 
 ```sh
-skill_dir=/absolute/path/to/document-authoring
+skill_dir=/absolute/path/to/workflow
 author="$skill_dir/scripts/author"
 
 "$author" config

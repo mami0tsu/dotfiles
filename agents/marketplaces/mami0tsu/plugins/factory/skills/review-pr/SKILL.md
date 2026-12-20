@@ -5,8 +5,8 @@ compatibility: Requires Bash, jq, and GitHub CLI (gh).
 allowed-tools: >-
   Read
   Write
-  Skill(doc:japanese-tech-writing)
-  Skill(doc:cognitive-rhythm-writing)
+  Skill(authoring:japanese-tech-writing)
+  Skill(authoring:cognitive-rhythm-writing)
   Skill(yomiyasu)
   Bash(bash */skills/review-pr/scripts/list-prs.sh)
   Bash(bash */skills/review-pr/scripts/create-review.sh *)

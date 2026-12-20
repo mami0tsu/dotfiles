@@ -4,21 +4,22 @@ vars:
   agent_plugin_marketplace_name: mami0tsu
   agent_plugin_legacy_marketplace_name: dotfiles
   dev_plugin_ref: 'dev@{{.agent_plugin_marketplace_name}}'
-  doc_plugin_ref: 'doc@{{.agent_plugin_marketplace_name}}'
+  authoring_plugin_ref: 'authoring@{{.agent_plugin_marketplace_name}}'
   factory_plugin_ref: 'factory@{{.agent_plugin_marketplace_name}}'
+  retired_doc_plugin_ref: 'doc@{{.agent_plugin_marketplace_name}}'
   retired_mami0tsu_plugin_ref: 'mami0tsu@{{.agent_plugin_marketplace_name}}'
   documentation_plugin_ref: 'documentation@{{.agent_plugin_marketplace_name}}'
   development_plugin_legacy_ref: 'development@{{.agent_plugin_legacy_marketplace_name}}'
   documentation_plugin_legacy_ref: 'documentation@{{.agent_plugin_legacy_marketplace_name}}'
   agent_plugin_marketplace_dir: '{{.REPO_ROOT}}/agents/marketplaces/mami0tsu'
-  doc_plugin_dir: '{{.agent_plugin_marketplace_dir}}/plugins/doc'
+  authoring_plugin_dir: '{{.agent_plugin_marketplace_dir}}/plugins/authoring'
 
 tasks:
   clean:
     desc: Uninstall all agent plugins and unregister the shared marketplace from Codex CLI and Claude Code.
     cmds:
       - task: clean:dev
-      - task: clean:doc
+      - task: clean:authoring
       - task: clean:mami0tsu
       - task: clean:factory
       - task: codex:remove-marketplace-if-configured
@@ -33,16 +34,16 @@ tasks:
     cmds:
       - task: clean:mami0tsu
       - task: clean:dev
-      - task: deploy:doc
+      - task: deploy:authoring
       - task: deploy:factory
 
-  deploy:doc:
-    desc: Deploy the doc plugin to Codex CLI and Claude Code.
+  deploy:authoring:
+    desc: Deploy the authoring plugin to Codex CLI and Claude Code.
     cmds:
-      - task: clean:doc
+      - task: clean:authoring
       - task: deploy-plugin
         vars:
-          PLUGIN_REF: '{{.doc_plugin_ref}}'
+          PLUGIN_REF: '{{.authoring_plugin_ref}}'
 
   deploy:factory:
     desc: Deploy the factory plugin to Codex CLI and Claude Code.
@@ -66,12 +67,15 @@ tasks:
         vars:
           PLUGIN_REF: '{{.dev_plugin_ref}}'
 
-  clean:doc:
-    desc: Remove the doc plugin from Codex CLI and Claude Code.
+  clean:authoring:
+    desc: Remove the authoring plugin from Codex CLI and Claude Code.
     cmds:
       - task: clean-plugin
         vars:
-          PLUGIN_REF: '{{.doc_plugin_ref}}'
+          PLUGIN_REF: '{{.authoring_plugin_ref}}'
+      - task: clean-plugin
+        vars:
+          PLUGIN_REF: '{{.retired_doc_plugin_ref}}'
       - task: clean-plugin
         vars:
           PLUGIN_REF: '{{.documentation_plugin_ref}}'

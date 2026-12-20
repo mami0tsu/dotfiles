@@ -10,8 +10,8 @@
       "source": "./plugins/factory"
     },
     {
-      "name": "doc",
-      "source": "./plugins/doc"
+      "name": "authoring",
+      "source": "./plugins/authoring"
     }
   ]
 }
