@@ -13,7 +13,7 @@ allowed-tools: >-
   Bash(bash */skills/inspect/scripts/check-config.sh *)
   Bash(bash */skills/inspect/scripts/search-issues.sh *)
   Bash(bash */skills/inspect/scripts/render-issue.sh *)
-  Bash(bash */hooks/check-inspect-issues.sh *)
+  Bash(bash */skills/inspect/scripts/check-inspect-issues.sh *)
 ---
 
 # Inspect
@@ -48,7 +48,7 @@ loop からレビュー結果を受け取った場合は、[調査結果の修�
 
 調査の可否の確認を指定された場合は、この節を実行する。
 
-1. `maxOpenIssues` が指定されている場合は、[上限確認フック](../../hooks/check-inspect-issues.sh) に設定ファイルの絶対パスを渡して実行する。
+1. `maxOpenIssues` が指定されている場合は、[check-inspect-issues.sh](scripts/check-inspect-issues.sh) に設定ファイルの絶対パスを渡して実行する。
    終了コードが 2 の場合は新規候補の調査を見送る。
    件数を取得できない場合は理由を返して終了する。
    上限未満または上限が指定されていない場合は新規候補の調査を可能とする。

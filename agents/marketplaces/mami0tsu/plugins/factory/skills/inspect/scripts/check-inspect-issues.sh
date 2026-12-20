@@ -3,7 +3,7 @@ set -euo pipefail
 
 config=$1
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-schema="$script_dir/../skills/init/assets/config.cue"
+schema="$script_dir/../../init/assets/config.cue"
 search=""
 for state in accepted rejected; do
   label=$(cue export "$schema" json: "$config" -e "states.issues.$state" --out text)

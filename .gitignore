@@ -8,3 +8,4 @@
 .github/textlint/node_modules/
 .github/actions/*/node_modules/
 apm_modules/
+/agents/marketplaces/mami0tsu/.generated/

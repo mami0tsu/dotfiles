@@ -2,7 +2,7 @@
 # Taskfile と読み込むタスク定義をリポジトリの検証タスクで確認する
 name: Taskfile Test
 
-# Taskfile と読み込むタスク定義の変更を検証する
+# Taskfile、プラグイン、検証環境の変更を検証する
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -10,12 +10,18 @@ on:
       - .github/workflows/taskfile-test.yaml
       - taskfile.yaml
       - taskfiles/**
+      - agents/marketplaces/mami0tsu/**
+      - flake.nix
+      - flake.lock
   push:
     branches: [main]
     paths:
       - .github/workflows/taskfile-test.yaml
       - taskfile.yaml
       - taskfiles/**
+      - agents/marketplaces/mami0tsu/**
+      - flake.nix
+      - flake.lock
 
 # 権限はジョブごとに必要なものだけを付与する
 permissions: {}
@@ -28,8 +34,8 @@ concurrency:
 jobs:
   taskfile:
     name: Taskfile Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -38,11 +44,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Task
-        uses: go-task/setup-task@v2.2.0
-        with:
-          version: 3.40.1
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
 
       # リポジトリで定義した Taskfile 検証タスクを実行する
       - name: Test Taskfile
-        run: task validate:taskfile
+        run: nix develop .#agent-plugins -c task validate:taskfile
+
+      - name: Validate Agent Plugins
+        run: nix develop .#agent-plugins -c task agent-plugins:validate
+
+      - name: Generate Codex marketplace
+        run: nix develop .#agent-plugins -c task agent-plugins:prepare-codex-marketplace

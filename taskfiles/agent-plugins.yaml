@@ -12,9 +12,26 @@ vars:
   development_plugin_legacy_ref: 'development@{{.agent_plugin_legacy_marketplace_name}}'
   documentation_plugin_legacy_ref: 'documentation@{{.agent_plugin_legacy_marketplace_name}}'
   agent_plugin_marketplace_dir: '{{.REPO_ROOT}}/agents/marketplaces/mami0tsu'
+  codex_compat_marketplace_dir: '{{.agent_plugin_marketplace_dir}}/.generated/codex'
   authoring_plugin_dir: '{{.agent_plugin_marketplace_dir}}/plugins/authoring'
 
 tasks:
+  sync-manifests:
+    desc: Generate Claude Code manifests from the portable plugin manifests.
+    cmds:
+      - python3 "{{.agent_plugin_marketplace_dir}}/scripts/plugin_manifests.py" sync
+
+  prepare-codex-marketplace:
+    desc: Generate a marketplace compatible with Codex clients supporting Agent Plugins 1.0.0.
+    cmds:
+      - task: sync-manifests
+      - python3 "{{.agent_plugin_marketplace_dir}}/scripts/plugin_manifests.py" prepare-codex
+
+  validate:
+    desc: Validate Agent Plugins schemas, compatibility manifests, and Agent Skills.
+    cmds:
+      - uv run --script "{{.agent_plugin_marketplace_dir}}/scripts/plugin_manifests.py" validate
+
   clean:
     desc: Uninstall all agent plugins and unregister the shared marketplace from Codex CLI and Claude Code.
     cmds:
@@ -40,6 +57,7 @@ tasks:
   deploy:authoring:
     desc: Deploy the authoring plugin to Codex CLI and Claude Code.
     cmds:
+      - task: prepare-codex-marketplace
       - task: clean:authoring
       - task: deploy-plugin
         vars:
@@ -48,6 +66,7 @@ tasks:
   deploy:factory:
     desc: Deploy the factory plugin to Codex CLI and Claude Code.
     cmds:
+      - task: prepare-codex-marketplace
       - task: clean:factory
       - task: deploy-plugin
         vars:
@@ -103,7 +122,7 @@ tasks:
       - task: codex:ensure-marketplace
         vars:
           MARKETPLACE_NAME: '{{.agent_plugin_marketplace_name}}'
-          MARKETPLACE_DIR: '{{.agent_plugin_marketplace_dir}}'
+          MARKETPLACE_DIR: '{{.codex_compat_marketplace_dir}}'
       - task: claude:ensure-marketplace
         vars:
           MARKETPLACE_NAME: '{{.agent_plugin_marketplace_name}}'
