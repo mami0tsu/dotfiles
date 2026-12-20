@@ -17,10 +17,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "doc",
+      "name": "authoring",
       "source": {
         "source": "local",
-        "path": "./plugins/doc"
+        "path": "./plugins/authoring"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -2,7 +2,7 @@
 set -eu
 
 fail() {
-    printf 'document-authoring: %s\n' "$*" >&2
+    printf 'author: %s\n' "$*" >&2
     exit 1
 }
 

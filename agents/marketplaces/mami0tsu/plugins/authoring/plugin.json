@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "doc",
-  "version": "0.4.0",
+  "name": "authoring",
+  "version": "0.5.0",
   "description": "文書作成用プラグイン",
   "author": {
     "name": "mami0tsu"
@@ -11,9 +11,6 @@
   "keywords": [
     "documentation",
     "writing",
-    "diagram",
-    "d2",
-    "cli",
-    "reference"
+    "workflow"
   ]
 }

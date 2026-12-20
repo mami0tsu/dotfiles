@@ -7,8 +7,8 @@ allowed-tools: >-
   Write
   Glob
   Grep
-  Skill(doc:japanese-tech-writing)
-  Skill(doc:cognitive-rhythm-writing)
+  Skill(authoring:japanese-tech-writing)
+  Skill(authoring:cognitive-rhythm-writing)
   Skill(yomiyasu)
   Bash(bash */skills/inspect/scripts/check-config.sh *)
   Bash(bash */skills/inspect/scripts/search-issues.sh *)

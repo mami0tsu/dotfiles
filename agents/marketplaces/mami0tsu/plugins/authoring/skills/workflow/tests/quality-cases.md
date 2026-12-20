@@ -1,6 +1,6 @@
 # 生成品質の評価ケース
 
-表の入力を新しい作業ディレクトリで Agent に渡し、`document-authoring` で Markdown を作るよう依頼する。
+表の入力を新しい作業ディレクトリで Agent に渡し、`authoring:workflow` で Markdown を作るよう依頼する。
 Plan を先に検証し、Document の推敲後に構造を検証してから出力する。
 出力と入力を読み比べ、観察点を満たすか [品質評価](../references/review.md) の基準で判断する。
 再現実行では、実施していない検査や取得できなかった画像を別に記録する。
