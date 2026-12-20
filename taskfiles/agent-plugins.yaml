@@ -7,12 +7,10 @@ vars:
   doc_plugin_ref: 'doc@{{.agent_plugin_marketplace_name}}'
   factory_plugin_ref: 'factory@{{.agent_plugin_marketplace_name}}'
   retired_mami0tsu_plugin_ref: 'mami0tsu@{{.agent_plugin_marketplace_name}}'
-  development_plugin_ref: 'development@{{.agent_plugin_marketplace_name}}'
   documentation_plugin_ref: 'documentation@{{.agent_plugin_marketplace_name}}'
   development_plugin_legacy_ref: 'development@{{.agent_plugin_legacy_marketplace_name}}'
   documentation_plugin_legacy_ref: 'documentation@{{.agent_plugin_legacy_marketplace_name}}'
   agent_plugin_marketplace_dir: '{{.REPO_ROOT}}/agents/marketplaces/mami0tsu'
-  dev_plugin_dir: '{{.agent_plugin_marketplace_dir}}/plugins/dev'
   doc_plugin_dir: '{{.agent_plugin_marketplace_dir}}/plugins/doc'
 
 tasks:
@@ -34,17 +32,9 @@ tasks:
     desc: Install all agent plugins in Codex CLI and Claude Code.
     cmds:
       - task: clean:mami0tsu
-      - task: deploy:dev
+      - task: clean:dev
       - task: deploy:doc
       - task: deploy:factory
-
-  deploy:dev:
-    desc: Deploy the dev plugin to Codex CLI and Claude Code.
-    cmds:
-      - task: clean:dev
-      - task: deploy-plugin
-        vars:
-          PLUGIN_REF: '{{.dev_plugin_ref}}'
 
   deploy:doc:
     desc: Deploy the doc plugin to Codex CLI and Claude Code.
@@ -75,9 +65,6 @@ tasks:
       - task: clean-plugin
         vars:
           PLUGIN_REF: '{{.dev_plugin_ref}}'
-      - task: clean-plugin
-        vars:
-          PLUGIN_REF: '{{.development_plugin_ref}}'
 
   clean:doc:
     desc: Remove the doc plugin from Codex CLI and Claude Code.

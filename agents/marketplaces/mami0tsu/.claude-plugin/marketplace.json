@@ -10,10 +10,6 @@
       "source": "./plugins/factory"
     },
     {
-      "name": "dev",
-      "source": "./plugins/dev"
-    },
-    {
       "name": "doc",
       "source": "./plugins/doc"
     }

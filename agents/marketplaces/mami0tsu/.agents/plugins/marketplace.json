@@ -17,18 +17,6 @@
       "category": "Developer Tools"
     },
     {
-      "name": "dev",
-      "source": {
-        "source": "local",
-        "path": "./plugins/dev"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools"
-    },
-    {
       "name": "doc",
       "source": {
         "source": "local",
