@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 
-REX = "/opt/homebrew/bin/rex"
+REX = os.environ["REX_EXECUTABLE"]
 UNDO_SECONDS = 600
 SESSION_ID = re.compile(r"session:[a-zA-Z0-9-]+")
 
