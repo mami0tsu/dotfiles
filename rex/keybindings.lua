@@ -13,6 +13,11 @@ rex.bind("ctrl+t>shift+=", "client.font.increase")
 rex.bind("ctrl+t>-", "client.font.decrease")
 rex.bind("ctrl+t>0", "client.font.reset")
 
+rex.bind("ctrl+t>i", "show_work")
+rex.bind("cmd+n", "new_work")
+rex.bind("ctrl+t>j", "new_work")
+rex.bind("ctrl+t>k", "find_work")
+
 rex.bind("ctrl+t>c", "client.tab.new")
 rex.bind("ctrl+t>l", "client.tab.next")
 rex.bind("ctrl+t>h", "client.tab.previous")
