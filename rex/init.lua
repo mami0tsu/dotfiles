@@ -1,1 +1,2 @@
+require("setup")
 require("keybindings")

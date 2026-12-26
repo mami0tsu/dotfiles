@@ -93,6 +93,11 @@ in
 
         [[ -n "$selected" ]] && cd -- "$selected"
       }
+
+      # Rex サーバーと同じバージョンの CLI を使うため、REX_BIN_DIR を PATH の先頭に置く。
+      if [[ -n "$REX_BIN_DIR" ]]; then
+        export PATH="$REX_BIN_DIR:$PATH"
+      fi
     '';
 
     history = {
