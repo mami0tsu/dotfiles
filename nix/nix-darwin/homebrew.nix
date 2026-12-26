@@ -35,9 +35,9 @@ in
     brews = [ ];
     casks = [
       "discord"
-      "ghostty"
       "google-chrome"
       "orbstack"
+      "rex-app"
       "slack"
       "visual-studio-code"
     ];
