@@ -1,6 +1,7 @@
 { config, darwinConfig, lib, pkgs, self, ... }:
 let
   localPackages = self.packages.${pkgs.stdenv.hostPlatform.system};
+  inherit (localPackages) rexiew;
   rex = "${darwinConfig.homebrew.prefix}/bin/rex";
   worktrees = pkgs.writeShellScript "rex-worktrees" ''
     export PATH=${lib.makeBinPath [ pkgs.git localPackages.git-wt ]}:/usr/bin:/bin
@@ -10,6 +11,8 @@ let
   '';
 in
 {
+  home.packages = [ rexiew ];
+
   launchd.agents.rex-worktrees = {
     enable = true;
     config = {
@@ -20,6 +23,7 @@ in
 
   xdg.configFile = {
     "rex/init.lua".source = ../../rex/init.lua;
+    "rex/rexiew.lua".source = "${rexiew}/share/rexiew/rexiew.lua";
     "rex/setup.lua".source = ../../rex/setup.lua;
     "rex/sidebar.lua".source = ../../rex/sidebar.lua;
     "rex/sessions.lua".source = ../../rex/sessions.lua;
