@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, s
 import { basename, dirname, join } from "node:path";
 const pluginFile = "nix/home-manager/nixvim/legacy-plugins.nix";
 const sourcePackages = new Set(["git-open-src", "zsh-defer-src"]);
-const releasePackages = new Set(["apm", "ax", "claude-code", "codex", "gh-aw", "gh-stack", "git-wt", "roots"]);
+const releasePackages = new Set(["apm", "ax", "claude-code", "codex", "gh-aw", "gh-stack", "git-wt", "rexiew", "roots"]);
 const multiPlatformReleasePackages = new Set(["arbitre", "gh-actions-lock"]);
 const hashLine = /^([\t ]*)hash[\t ]*=[\t ]*"([^"\r\n]+)";[\t ]*$/gm;
 function run(command, args) {

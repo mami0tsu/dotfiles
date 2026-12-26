@@ -3,3 +3,4 @@ require("setup")
 require("sidebar")
 require("sessions")
 require("keybindings")
+require("rexiew").setup{}
