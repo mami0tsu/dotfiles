@@ -18,10 +18,10 @@
     ./espanso.nix
     ./gh.nix
     ./git.nix
-    ./ghostty.nix
     ./nixvim.nix
     ./packages.nix
     ./packages-go.nix
+    ./rex.nix
     ./starship.nix
     ./zsh.nix
   ];
