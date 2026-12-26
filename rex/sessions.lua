@@ -7,7 +7,7 @@ local function select_session(id)
 end
 
 rex.action{
-  name = "new_work",
+  name = "new_session",
   title = "New Session",
   args = { project = "string?", agent = "string?" },
   run = function(ctx, args)
@@ -45,7 +45,7 @@ rex.action{
 }
 
 rex.action{
-  name = "find_work",
+  name = "find_session",
   title = "Find Session",
   run = function()
     local result, err = rex.call("session.list")
