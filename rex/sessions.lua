@@ -1,4 +1,5 @@
 local projects = require("projects")
+local commands = require("commands")
 
 -- 同名のセッションを区別するため、セッション ID を使って切り替える。
 local function select_session(id)
@@ -29,25 +30,13 @@ rex.action{
     }
     if not agent then return end
 
-    local options = { cwd = cwd }
-    if agent ~= "shell" then
-      -- GitHub の認証情報を渡す zsh 関数を使うため、エージェントを対話シェルで起動する。
-      options.command = { "/bin/zsh", "-ilc", agent }
-      options.shell = "none"
-    end
-    local session, err = rex.call("session.create", {
-      label = cwd:match("[^/]+$"),
-      initial_windows = {
-        {
-          layout = rex.layout.block{
-            flavor = "com.superlogical.terminal.shell",
-            options = options,
-          },
-        },
-      },
-    })
-    if not session then error(err, 0) end
-    local id = session.session_id
+    local result, err = rex.exec({
+      commands.worktrees, "create", cwd, agent,
+    }, { timeout = 25 })
+    if not result then error(err, 0) end
+    if not result.ok then error(result.stderr, 0) end
+    local id = result.stdout:match("^%s*(session:[%w%-]+)%s*$")
+    if not id then error("Missing Rex session ID", 0) end
     if ctx.origin == "key" or ctx.origin == "palette" then
       select_session(id)
     end

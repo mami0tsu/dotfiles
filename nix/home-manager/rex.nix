@@ -1,8 +1,21 @@
-{ lib, pkgs, self, ... }:
+{ config, lib, pkgs, self, ... }:
 let
-  roots = self.packages.${pkgs.stdenv.hostPlatform.system}.roots;
+  localPackages = self.packages.${pkgs.stdenv.hostPlatform.system};
+  worktrees = pkgs.writeShellScript "rex-worktrees" ''
+    export PATH=${lib.makeBinPath [ pkgs.git localPackages.git-wt ]}:/usr/bin:/bin
+    exec ${lib.getExe pkgs.python3} ${../../rex/worktrees.py} \
+      ${lib.escapeShellArg "${config.xdg.stateHome}/rex/worktrees"} "$@"
+  '';
 in
 {
+  launchd.agents.rex-worktrees = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "${worktrees}" "cleanup" ];
+      StartInterval = 60;
+    };
+  };
+
   xdg.configFile = {
     "rex/init.lua".source = ../../rex/init.lua;
     "rex/setup.lua".source = ../../rex/setup.lua;
@@ -15,7 +28,8 @@ in
     "rex/commands.lua".text = ''
       return {
         ghq = "${lib.getExe pkgs.ghq}",
-        roots = "${lib.getExe roots}",
+        roots = "${lib.getExe localPackages.roots}",
+        worktrees = "${worktrees}",
       }
     '';
   };
