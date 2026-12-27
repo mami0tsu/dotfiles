@@ -32,18 +32,19 @@ node .github/actions/update-nix-hashes/dist/index.js
 ローカルで検証するときは、このコマンドに `--changed`、`--all`、`--check` のいずれかを渡します。
 CLI 引数の指定は、環境変数 `INPUT_MODE` の指定より優先されます。
 
-pnpm の共通バージョンは、リポジトリルートの `package.json` で固定します。
-このアクションと textlint は `pnpm-workspace.yaml` を通じて共通の指定を参照し、lockfile はそれぞれのプロジェクトで保持します。
-CI と Renovate も、ルートのバージョン指定を使います。
+CI と Renovate はルートの `package.json` の `packageManager` で指定した pnpm を使います。
+Nix で textlint をビルドするときは、`flake.lock` で固定した nixpkgs の pnpm を使います。
 
-Node.js の共通バージョンは、ルートの `package.json` の `engines.node` で指定します。
-CI の `setup-node`、Home Manager で導入する Node.js、Nix で構築する textlint、difit、knap はこの指定を参照します。
-アクションの `runs.using: node24` は GitHub Actions が提供する実行環境の指定です。
-メジャーバージョンを変更する場合は、`runs.using` と `@types/node` の対応も確認します。
+Nix はルートの `package.json` の `engines.node` で Node.js のメジャーバージョンを選び、`flake.lock` でパッチバージョンまで固定します。
+Renovate と配布元検証の CI は、Home Manager と同じ Nix パッケージ `.#nodejs` を使います。
 
-実装を変更する場合は、次のコマンドで型検査、ビルド、テストを実行します。
+GitHub Actions は `runs.using` で指定した `node24` でこのアクションを実行します。
+型検査には Node.js 26 系の型定義 `@types/node` を使います。
+
+実装を変更したときは、リポジトリのルートで次のコマンドを実行します。
 
 ```sh
+nix shell .#nodejs
 cd .github/actions/update-nix-hashes
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm run typecheck

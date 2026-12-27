@@ -76,7 +76,7 @@
       getTestTools = pkgs: [
         pkgs.cue
         pkgs.go-task
-        (pkgs.python315.withPackages (pythonPackages: [
+        (pkgs.python3.withPackages (pythonPackages: [
           pythonPackages.jsonschema
           pythonPackages.pyyaml
         ]))
@@ -112,13 +112,13 @@
           pkgs = import nixpkgs { system = "aarch64-linux"; };
           packages = import ./nix/packages { inherit pkgs; inherit (pkgs) callPackage; };
         in
-        { inherit (packages) arbitre gh-actions-lock; };
+        { inherit (packages) arbitre gh-actions-lock nodejs; };
       packages.x86_64-linux =
         let
           pkgs = import nixpkgs { system = "x86_64-linux"; };
           packages = import ./nix/packages { inherit pkgs; inherit (pkgs) callPackage; };
         in
-        { inherit (packages) arbitre difit gh-actions-lock knap textlint; };
+        { inherit (packages) arbitre difit gh-actions-lock knap nodejs textlint; };
       devShells = forAllSystems (
         system:
         let
@@ -126,6 +126,7 @@
         in
         {
           agent-plugins = pkgs.mkShellNoCC {
+            UV_PYTHON = pkgs.lib.getExe pkgs.python3;
             packages = [
               pkgs.git
               pkgs.go-task

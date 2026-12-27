@@ -8,8 +8,10 @@ on:
     paths:
       - .github/actions/verify-release-provenance/**
       - .github/workflows/nix-package-provenance.yaml
+      - flake.lock
       - flake.nix
       - nix/packages/**
+      - package.json
 
 # リリース情報の取得とチェックアウトに必要な読み取り権限だけを付与する
 permissions:
@@ -34,7 +36,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v23
       # 外部通信を模擬し、対象選定と証明の検証処理をテストする
       - name: Test provenance action
-        run: node --test .github/actions/verify-release-provenance/test/*.test.js
+        run: nix shell .#nodejs -c node --test .github/actions/verify-release-provenance/test/*.test.js
       # Nix のリリース情報から対象を選び、共通処理の変更時は全件を検証する
       # attestation が未提供の場合はスキップし、提供されている証明を検証する
       - name: Verify Nix Package Provenance

@@ -42,7 +42,7 @@ in
 
     deno # v2.9.8
     fnm # v1.39.0
-    go_1_27 # v1.27.4
+    go
     localPackages.nodejs
     rustup # v1.29.3
     tenv # v4.16.9
