@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
-	"log"
+	"fmt"
+	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -16,10 +18,18 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+	if err := run(); err != nil {
+		slog.Error("MCP server failed", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	home, inbox := os.Getenv("HOME_HASH"), os.Getenv("INBOX_HASH")
 	for _, h := range []string{home, inbox} {
 		if b, err := hex.DecodeString(h); err != nil || len(b) != 32 || home == inbox {
-			log.Fatal("need distinct HOME_HASH and INBOX_HASH (SHA-256)")
+			return errors.New("need distinct HOME_HASH and INBOX_HASH (SHA-256)")
 		}
 	}
 	path := os.Getenv("DB_PATH")
@@ -28,7 +38,7 @@ func main() {
 	}
 	s, err := tasks.Open(path)
 	if err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("open task store: %w", err)
 	}
 	defer s.Close()
 	addr := os.Getenv("LISTEN")
@@ -37,13 +47,25 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	server := http.Server{Addr: addr, Handler: api.New(s, home, inbox), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
+	server := http.Server{
+		Handler:           api.New(s, home, inbox),
+		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      55 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
 	go func() {
 		<-ctx.Done()
 		server.Close()
 	}()
-	log.Print("listening on ", addr)
-	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	slog.Info("MCP server listening", "addr", listener.Addr().String())
+	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+		return err
 	}
+	return nil
 }
