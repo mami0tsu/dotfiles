@@ -23,6 +23,14 @@
       url = "github:Homebrew/brew/7.0.21";
       flake = false;
     };
+    homebrew-core = {
+      url = "github:Homebrew/homebrew-core";
+      flake = false;
+    };
+    homebrew-cask = {
+      url = "github:Homebrew/homebrew-cask";
+      flake = false;
+    };
   };
 
   outputs =
