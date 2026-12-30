@@ -1,6 +1,17 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   legacyPlugins = import ./legacy-plugins.nix { inherit pkgs; };
+
+  # nvim-lspconfig が node_modules/.bin を優先するサーバーは Nixvim のパッケージから直接起動する。
+  stdioCmd = server: executable: [
+    (lib.getExe' config.programs.nixvim.lsp.servers.${server}.package executable)
+    "--stdio"
+  ];
 in
 {
   programs.nixvim = {
@@ -97,7 +108,6 @@ in
         integrations = {
           gitsigns = true;
           markdown = true;
-          mason = true;
           notify = true;
           treesitter = true;
         };
@@ -110,9 +120,13 @@ in
         servers = {
           bashls.enable = true;
           gopls.enable = true;
-          html.enable = true;
+          html = {
+            enable = true;
+            cmd = stdioCmd "html" "vscode-html-language-server";
+          };
           jsonls = {
             enable = true;
+            cmd = stdioCmd "jsonls" "vscode-json-language-server";
             settings = {
               json = {
                 format.enable = true;
@@ -132,11 +146,18 @@ in
               };
             };
           };
-          cssls.enable = true;
+          cssls = {
+            enable = true;
+            cmd = stdioCmd "cssls" "vscode-css-language-server";
+          };
           terraformls.enable = true;
-          ts_ls.enable = true;
+          ts_ls = {
+            enable = true;
+            cmd = stdioCmd "ts_ls" "typescript-language-server";
+          };
           yamlls = {
             enable = true;
+            cmd = stdioCmd "yamlls" "yaml-language-server";
             settings = {
               yaml = {
                 completion = true;
