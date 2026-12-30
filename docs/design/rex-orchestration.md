@@ -1,9 +1,11 @@
-# Rex で複数のエージェントに作業を依頼する設計案
+# Rex で複数のエージェントに作業を依頼する設計
 
-人間は Rex の `home` セッションで作業を依頼し、質問や承認依頼に答える。
-新たに常駐させるのはローカルコンテナの MCP サーバーだけとする。
-Mac では Rex の Lua と各 CLI のフックを必要なときに実行する。
-技術スタック、API、データの保存方法は[詳細設計案](rex-orchestration-implementation.md)にまとめた。
+人間は Rex の `home` セッションで作業を依頼し、仕様の質問に答え、成果物を承認する。
+コマンドの実行許可を求められたときは、対象の CLI で判断する。
+
+Mac では Rex の Lua と Go 製の `rex-agent` が担当の起動と通知を受け持つ。
+連携用に常駐するのはローカルコンテナの MCP サーバーだけである。
+[起動手順と詳細設計](rex-orchestration-implementation.md)に、設定やデータの保存先をまとめた。
 
 ## 構成概要
 
@@ -13,23 +15,24 @@ Mac では Rex の Lua と各 CLI のフックを必要なときに実行する�
 
 ```mermaid
 flowchart TB
-    subgraph Mac["Mac 上の Rex"]
-        subgraph Home["home セッション"]
+    subgraph Mac["Mac"]
+        subgraph Home["Rex の home セッション"]
             O["オーケストレーター"]
-            I["Inbox"]
+            I["Inbox<br/>rex-agent inbox"]
         end
-        subgraph Repo["リポジトリごとのセッション"]
+        subgraph Repo["リポジトリごとの Rex セッション"]
             W["担当 CLI<br/>タスクごとのタブ"]
         end
         O --> K["rex-agent hook"]
         W --> K
-        K -->|起動| L["Rex の Lua"]
+        K -->|依頼の確定後| L["Rex Lua<br/>new_session"]
         L --> G["rex-agent worktrees"]
-        G -->|起動| W
-        I -->|ペインを選択| R["Rex CLI"]
+        G -->|作成| T["Git worktree"]
+        G -->|タブで起動| W
+        I -->|open| R["Rex CLI"]
     end
     subgraph Container["ローカルコンテナ"]
-        S["MCP サーバー"]
+        S["Go 製 MCP サーバー"]
         S --> D[("SQLite")]
     end
     O -->|MCP| S
@@ -56,10 +59,10 @@ SQLite のデータは Docker の名前付きボリュームに残す。[^codex-
 
 サーバーの公開範囲は Mac 内に限定し、OrbStack の LAN 公開設定も確認する。
 サーバーは接続元を認証し、受け取った `Origin` を検証する。
-人間用の認証情報は Inbox だけで使う。
+オーケストレーター、Inbox、各担当はそれぞれ別のトークンで接続する。
 コンテナには Mac の作業ディレクトリや Rex の制御ソケットをマウントしない。[^orb][^transport]
 
-## タスクの起動から完了まで
+## タスクの起動
 
 オーケストレーターは依頼のたびに Mac の `ghq list --vcs git` で候補を検索する。
 候補が複数あれば人間に確認し、選んだ相対パスを MCP ツール `assign` の `repo` に指定する。
@@ -72,108 +75,76 @@ SQLite のデータは Docker の名前付きボリュームに残す。[^codex-
 
 ```mermaid
 sequenceDiagram
-    actor H as 人間
     participant O as オーケストレーター
-    participant R as Rex の Lua
-    participant W as 担当 CLI
+    participant K as rex-agent hook
     participant S as MCP サーバー
-    H->>O: 作業を依頼
-    O->>O: ghq で検索し、登録前に対象を確認
-    O->>S: assign で相対パスと作業内容を登録
-    S-->>O: 実行 ID と相対パス
-    O->>O: PostToolUse で ghq の一覧と再照合
-    O->>S: 起動権を要求
-    S-->>O: 初回のみ起動を許可
-    O->>R: new_session
-    R->>W: 専用のタブで起動
-    W->>S: SessionStart で会話を登録
-    W->>S: submit で成果物と検証結果を提出
-    W->>S: Stop で応答の終了を報告
-    Note over O,S: オーケストレーターに検証依頼を通知
-    O->>S: 提出内容を取得して検証結果を登録
-    alt 条件を満たす
-        H->>S: Inbox で提出内容を確認
-        H->>S: 承認または差し戻し
-    else 条件を満たさない
-        S->>S: 修正依頼を保存
-    end
-    alt 承認済み
-        Note over O,S: オーケストレーターに完了を通知
-        O-->>H: 作業結果を報告
-    else 修正が必要
-        Note over W,S: 担当の会話に修正理由を通知
-    end
+    participant R as Rex Lua
+    participant G as rex-agent worktrees
+    participant W as 担当 CLI
+    O->>K: PreToolUse で ghq の登録先を照合
+    O->>S: assign で依頼を登録
+    S-->>O: タスク ID と実行 ID
+    O->>K: PostToolUse で操作 ID を渡す
+    K->>S: 操作 ID で確定結果を照会
+    S-->>K: 実行 ID とリポジトリの相対パス
+    K->>K: ghq で絶対パスを再確認
+    K->>S: 実行 ID で起動権を取得
+    S-->>K: 初回のみ担当用トークンを発行
+    K->>R: rex do new_session
+    R->>G: project、agent、run_id を渡す
+    G->>G: worktree を作成し、セッションを作成または再利用
+    G->>W: タブで rex-agent を介して起動
+    W->>S: SessionStart で会話とペインを登録
+    W->>S: receive で指示と受け入れ条件を取得
+    W->>S: resolve で受領を記録（ack）
 ```
 
-各 CLI のフックによる通信は起動元の CLI の列に含める。
-
-サーバーは起動ごとに **実行 ID** を発行する。
-`PostToolUse` フックはこの ID でサーバーに起動の可否を一度照会し、重複した要求なら処理を終える。
-Lua は実行 ID を環境変数で担当 CLI に渡し、タスクを取得する初期指示を起動引数に指定する。
-`SessionStart` フックは実行 ID、ペイン ID（`REX_BLOCK`）、CLI の種類と会話 ID をサーバーに登録する。
+サーバーは `assign` を確定するときに **実行 ID**（`run_id`）を発行する。
+Rex の Lua はこの ID を `rex-agent worktrees` の引数に渡す。
+担当の起動処理は ID を使って一時ファイルからトークンを読み、CLI の起動前にペイン ID（`REX_BLOCK`）を仮登録する。
+`SessionStart` で会話 ID が加わると、サーバーは担当のトークンから実行を特定し、通知先を確定する。
 `home` のオーケストレーターも起動時に通知先を登録する。
 
-`Stop` は CLI が応答を終えようとしたときに動く。
-サーバーは同じ実行 ID で `submit` とその後の `Stop` がそろったら検証を依頼する。
-人間が最新の有効な提出を承認した時点でタスクを完了とする。
-[ソフトウェアファクトリー](software-factory.md) の方針に合わせて、承認とリリースの判断は分ける。[^codex-hooks][^claude-hooks]
+## 成果物のレビューと完了
 
-## 待機中の会話への通知
-
-サーバーは質問、検証依頼、回答を宛先の会話ごとに保存する。
-通知にはイベント ID と取得手順だけを含める。
-エージェントは `receive` で自分宛ての内容を取得し、`resolve` で処理結果を返す。
-通知が重複しても処理済みのイベントは返さない。
-
-**Codex CLI** への通知には `codex queue` を使う。
-送信するのは、質問や提出を報告した `Stop` フック、`resolve` の結果を受け取った `PostToolUse` フック、人間の回答を登録した Inbox のいずれかである。
-通知が必要な場合に限り、サーバーが返す宛先の UUID を `--thread` に指定し、`--message` で通知を渡す。
-待機中の Codex CLI 0.179.0 では別セッションの `Stop` フックからの通知で新しいターンが始まることを確認した。[^queue][^probe]
-
-**Claude Code** では `Stop` での状態報告とは別に、受信側の `Stop` に `asyncRewake` を設定したフックを登録する。
-このフックは HTTP API で自分宛ての通知を一度だけ待つ。
-通知が届いたらイベント ID と取得手順を標準エラー出力に書き、終了コード 2 で会話を再開する。
-待ち時間が過ぎたらフックを終了し、次の入力か再開まで通知をサーバーに残す。[^claude-hooks]
-
-`init.lua` では `rex.on` によるイベント監視や `rex.every` による定期実行ができない。
-監視用の Lua スクリプトは常駐させず、次の `SessionStart` または `UserPromptSubmit` で未処理の依頼を確認する。
-入力中の文章や許可画面に干渉しないよう、`rex send` と `rex send-key` による自動入力は行わない。[^lua][^send][^codex-hooks][^claude-hooks]
-
-## 実行許可の承認と拒否
-
-Inbox からの実行許可は人間用の操作をエージェントから分離できた段階で有効にする。
-それまでは元の CLI で人間が判断する。
-有効にした後は同期の `PermissionRequest` フックで扱う。
-Inbox に依頼元、作業ディレクトリ、操作の内容と理由を表示する。
-人間の回答は同じ HTTP リクエストへの応答として元のフックに返す。
-エージェント用の `resolve` では実行許可や成果物の承認を受け付けない。
+担当が `submit` で提出した差分と検証結果は、次の `Stop` まで保留される。
+`Stop` は CLI が応答を終えるときに動くフックである。
+タスクが完了するのは、人間が Inbox で有効な提出を承認したときである。[^codex-hooks][^claude-hooks]
 
 ```mermaid
 sequenceDiagram
-    participant C as 標準 CLI
-    participant K as 同期フック
+    participant W as 担当 CLI
     participant S as MCP サーバー
+    participant O as オーケストレーター
+    participant I as Inbox
     actor H as 人間
-    C->>K: PermissionRequest
-    K->>S: 許可を照会し応答を待つ
-    H->>S: Inbox で依頼の詳細を取得
-    alt 期限内に回答
-        H->>S: 今回だけ許可または拒否
-        S->>S: 回答者と依頼 ID を検証して記録
-        S-->>K: 決定を返す
-        K-->>C: allow または deny
-    else 回答期限を超過
-        S-->>K: 依頼を失効
-        K-->>C: deny
+    W->>S: submit で差分と検証結果を保存
+    W->>S: Stop フックで応答の終了を報告
+    S->>S: オーケストレーター宛てのイベントを保存
+    O->>S: receive で提出内容と受け入れ条件を取得
+    alt オーケストレーターが修正を求める
+        O->>S: resolve で差し戻す（revise）
+    else 人間に判断を求める
+        O->>S: resolve で Inbox に回す（escalate）
+        I->>S: レビュー依頼を取得
+        H->>I: 提出内容を確認して判断
+        I->>S: 承認（approve）または差し戻し（revise）
+    end
+    alt 承認
+        S->>S: タスクを完了にして承認イベントを保存
+        O->>S: receive で承認を取得し、resolve で受領
+        O-->>H: 完了を報告
+    else 差し戻し
+        W->>S: receive で修正理由を取得し、resolve で受領
+        W->>W: 同じ worktree で修正して再提出
     end
 ```
 
-回答期限はフックのタイムアウトより短くする。
-途中で接続が切れたらサーバーは依頼を失効させ、Inbox に「要確認」と表示する。
-Claude Code のサンドボックス内からの通信許可には `PermissionRequest` が発火しない。
-`Notification` の `permission_prompt` や Rex の `blocked` で待機に気付いたら、元のペインを開いて直接回答する。[^codex-hooks][^claude-hooks][^rex]
+サーバーは提出ごとに差分と検証結果を保存し、新しい提出 ID を発行する。
+差し戻しが確定した提出を後から承認できない。
+[ソフトウェアファクトリー](software-factory.md) の方針に合わせて、承認とリリースの判断は分ける。
 
-## 仕様の質問と差し戻し
+## 仕様の質問と回答
 
 担当は `ask` で質問を登録し、応答を終える。
 サーバーは担当の `Stop` を受け取ったらオーケストレーターに質問を回す。
@@ -184,46 +155,70 @@ sequenceDiagram
     participant W as 担当 CLI
     participant S as MCP サーバー
     participant O as オーケストレーター
+    participant I as Inbox
     actor H as 人間
-    W->>S: ask で質問を登録
-    W->>S: Stop
-    Note over S,O: 質問を通知
+    W->>S: ask で質問を保存
+    W->>S: Stop フックで応答の終了を報告
     O->>S: receive で質問を取得
-    alt 合意済み
-        O->>S: resolve で回答と根拠を登録
-    else 未決
-        O->>S: resolve で人間に判断を依頼
-        H->>S: Inbox で質問を確認して回答
+    alt 合意済みの仕様で回答できる
+        O->>S: resolve で回答（answer）
+    else 人間の判断が必要
+        O->>S: resolve で人間に依頼（escalate）
+        I->>S: 質問を取得
+        H->>I: 回答を入力
+        I->>S: 依頼 ID と回答を送信（answer）
     end
-    S->>S: 回答を依頼元の会話にひも付ける
-    Note over W,S: 担当の会話に回答を通知
+    S->>S: 担当宛ての回答イベントを保存
     W->>S: receive で回答を取得
+    W->>S: resolve で受領を記録（ack）
     W->>W: 同じ worktree で作業を再開
 ```
 
-レビューで差し戻す場合も、元の会話に修正理由を届ける。
-サーバーは提出ごとに差分と検証結果を保存し、提出 ID を発行する。
-差し戻した提出への承認は無効とし、再提出には新しい ID を割り当てる。
+## 待機中の会話への通知
+
+サーバーは質問、検証依頼、回答を宛先の実行 ID ごとに保存する。
+通知にはイベント ID と取得手順だけを含める。
+エージェントは `receive` で自分宛ての内容を取得し、`resolve` で処理結果を返す。
+通知が重複しても処理済みのイベントは返さない。
+
+**Codex CLI** への通知には `codex queue` を使う。
+送信するのは、質問や提出を報告した `Stop` フック、`resolve` の結果を受け取った `PostToolUse` フック、人間の回答を登録した Inbox のいずれかである。
+通知が必要な場合に限り、サーバーが返す宛先の UUID を `--thread` に指定し、`--message` で通知を渡す。
+待機中の Codex CLI 0.179.0 では別セッションの `Stop` フックからの通知で新しいターンが始まることを確認した。[^queue][^probe]
+
+**Claude Code** では `Stop` での状態報告とは別に、受信側の `Stop` に `asyncRewake` を設定したフックを登録する。
+このフックは HTTP API で自分宛ての通知を最長40秒間、1回だけ待つ。
+通知が届いたらイベント ID と取得手順を標準エラー出力に書き、終了コード 2 で会話の再開を要求する。
+待ち時間が過ぎたらフックを終了し、次の入力か再開まで通知をサーバーに残す。
+この経路は実機での確認が残っている。[^claude-hooks]
+
+監視用の Lua スクリプトは常駐させず、次の `SessionStart` または `UserPromptSubmit` で未処理の依頼を確認する。
+入力中の文章や許可画面に干渉しないよう、`rex send` と `rex send-key` による自動入力は行わない。[^lua][^send][^codex-hooks][^claude-hooks]
+
+## コマンドの実行許可
+
+コマンドの実行を許可するか拒否するかは、操作を要求した CLI の画面で決める。
+現在の起動設定は `PermissionRequest` フックを登録しない。
+Inbox の `approve` は成果物の承認に限られ、コマンドの実行権限を与えない。
+
+同じ OS ユーザーで動くエージェントから Inbox の認証情報や画面にアクセスできるため、人間の操作だけを識別できない。
+サーバーの実行許可 API は拒否と失効の検証に限って使う。
+[起動設定](../../agents/mcp/cmd/rex-agent/launch.go)と[サーバーの判定処理](../../agents/mcp/internal/tasks/inbox.go)に、この制約を反映している。
 
 ## 通知の失敗と再起動への対応
 
-| 状況 | 対応 |
+| 状況 | 確認先と対応 |
 | - | - |
-| タブの起動を確認できない | Inbox に「要確認」と表示する。再試行前に Rex で既存のタブを確認する |
-| 質問も提出もなく担当の応答が終了した | 作業中のタスクを「要確認」とし、担当に状況を尋ねる |
-| 通知を受け取れない | Inbox に未処理の依頼を残す。急ぐ場合は人間が対象ペインを開く |
-| 同じ依頼に複数の回答が届いた | サーバーは有効な依頼 ID に対する最初の回答だけを採用する |
-| コンテナを再起動した | 保存済みの質問とレビューを復元する。切断された実行許可には再申請を求める |
-
-試作では待機中の Claude Code への通知を検証する。
-両 CLI で入力中の文章を保持できるか、フックの期限切れ後に依頼を再取得できるかも確認する。
-同じ OS ユーザーで動くエージェントから人間用の承認操作を制限できるかも検証する。
+| 担当のタブが開かない | 起動権が未取得の間と、取得から10秒を過ぎても会話が未登録の場合は Inbox に `attention` が表示される。再依頼の前に Rex でタブの有無を確認する |
+| 担当が質問も提出もせずに応答を終えた | 作業中のタスクは `attention` になる。Inbox でペインを開いて状況を確認する |
+| 会話への通知を受け取れなかった | 宛先の CLI で `receive` を呼ぶ。次のセッション開始時や入力時にもフックが未処理のイベントを照会する |
+| 同じ依頼に複数の回答が届いた | 最初の有効な回答だけが確定する。Inbox の一覧を再読込する |
+| コンテナを再起動した | Inbox は再接続する。質問、提出内容、未処理のイベントは SQLite に残る |
 
 [^workspaces]: [rex\-workspaces のレイアウトとスクリプトからの起動](<https://github.com/babarot/rex-workspaces/blob/main/docs/reference.md#scripting>)
 [^codex-hooks]: [Codex Hooks](<https://developers.openai.com/codex/hooks>)
 [^queue]: [Codex CLI の codex queue](<https://developers.openai.com/codex/cli/reference#codex-queue>)
 [^claude-hooks]: [Claude Code Hooks reference](<https://code.claude.com/docs/en/hooks>)
-[^rex]: [Rex Program Status Protocol](<https://www.superlogical.com/rex/docs/build/program-status>)
 [^send]: Rex 1\.0\.1 の rex send \-\-help と rex send\-key \-\-help
 [^codex-mcp]: [Codex の MCP 接続設定](<https://developers.openai.com/codex/mcp>)
 [^claude-mcp]: [Claude Code の MCP 接続設定](<https://code.claude.com/docs/en/mcp>)
