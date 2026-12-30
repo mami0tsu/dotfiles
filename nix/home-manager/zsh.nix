@@ -1,21 +1,16 @@
+{ config, pkgs, ... }:
 {
-  config,
-  pkgs,
-  self,
-  ...
-}:
-let
-  localPackages = self.packages.${pkgs.stdenv.hostPlatform.system};
-in
-{
+  # Home Manager が compinit より前に fpath に追加する site-functions に配置する。
+  home.packages = [ pkgs.zsh-completions ];
+
   programs.zsh = {
     enable = true;
     dotDir = "${config.xdg.configHome}/zsh";
 
-    initContent = ''
-      # 補完関数の読み込み
-      autoload -Uz compinit && compinit -C
+    autosuggestion.enable = true;
+    syntaxHighlighting.enable = true;
 
+    initContent = ''
       # システム設定
       unsetopt correct
       setopt hist_reduce_blanks
@@ -125,28 +120,5 @@ in
       vim = "nvim";
       cdr = "cd $(git rev-parse --show-toplevel)";
     };
-
-    plugins = [
-      {
-        name = "zsh-defer";
-        src = localPackages.zsh-defer-src;
-      }
-      {
-        name = "zsh-autosuggestions";
-        src = pkgs.zsh-autosuggestions.src;
-      }
-      {
-        name = "zsh-syntax-highlighting";
-        src = pkgs.zsh-syntax-highlighting.src;
-      }
-      {
-        name = "zsh-completions";
-        src = pkgs.zsh-completions.src;
-      }
-      {
-        name = "git-open";
-        src = localPackages.git-open-src;
-      }
-    ];
   };
 }

@@ -13,7 +13,6 @@ const revision = "1".repeat(40);
 const newRevision = "2".repeat(40);
 const pluginFile = "nix/home-manager/nixvim/legacy-plugins.nix";
 const flakeCheck = ["flake", "check", "--no-build", "--no-update-lock-file"];
-const source = (rev: string) => `owner = "example";\nrepo = "source";\nrev = "${rev}";\nhash = "${oldHash}";\n`;
 const plugin = (rev: string) => "# renovate: datasource=git-refs packageName=https://github.com/example/plugin currentValue=main\n"
   + `rev = "${rev}";\nhash = "${oldHash}";\n`;
 
@@ -56,7 +55,6 @@ if (args[0] === "store") {
     chmodSync(write(`bin/${command}`, "#!/bin/sh\necho 'unexpected legacy dependency' >&2\nexit 99\n"), 0o755);
   }
   write("nix/packages/codex.nix", `version = "1.0.0";\nhash = "${oldHash}";\n`);
-  write("nix/packages/git-open-src.nix", source(revision));
   write(pluginFile, plugin(revision));
   write(".github/textlint/pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: "pipe" });
@@ -110,15 +108,13 @@ test("deleted packages are skipped", (t) => {
   assert.deepEqual(f.calls(), [flakeCheck]);
 });
 
-test("source and changed plugin hashes use unpacked sources", (t) => {
+test("changed plugin hashes use unpacked sources", (t) => {
   const f = fixture(t);
-  f.write("nix/packages/git-open-src.nix", source(newRevision));
   f.write(pluginFile, plugin(newRevision));
   f.run();
-  for (const [file, repo] of [["nix/packages/git-open-src.nix", "source"], [pluginFile, "plugin"]]) {
-    assert.ok(f.read(file).includes(newHash));
-    assert.ok(f.calls().some((args) => args.includes("--unpack") && args.at(-1) === `https://github.com/example/${repo}/archive/${newRevision}.tar.gz`));
-  }
+  assert.ok(f.read(pluginFile).includes(newHash));
+  const url = `https://github.com/example/plugin/archive/${newRevision}.tar.gz`;
+  assert.ok(f.calls().some((args) => args.includes("--unpack") && args.at(-1) === url));
 });
 
 test("unchanged packages are not prefetched", (t) => {

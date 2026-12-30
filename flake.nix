@@ -165,16 +165,6 @@
         // {
           # CUE のバージョンはサブコマンドで確かめるため、Nixpkgs の検査を使う。
           cue = localPackages.cue.tests.version;
-          git-open-src-syntax = pkgs.runCommand "git-open-src-syntax" { nativeBuildInputs = [ pkgs.zsh ]; } ''
-            zsh -n ${localPackages.git-open-src}/git-open
-            touch "$out"
-          '';
-          zsh-defer-src-syntax =
-            pkgs.runCommand "zsh-defer-src-syntax" { nativeBuildInputs = [ pkgs.zsh ]; }
-              ''
-                zsh -n ${localPackages.zsh-defer-src}/zsh-defer.plugin.zsh
-                touch "$out"
-              '';
         };
     };
 }
