@@ -1,3 +1,0 @@
-[[plugins]]
-repo = 'svampkorg/moody.nvim'
-on_event = ['ModeChanged', 'BufWinEnter', 'WinEnter']

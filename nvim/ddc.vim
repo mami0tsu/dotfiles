@@ -1,9 +1,11 @@
-" hook_source {{{
 call pum#set_option(#{
     \   auto_confirm_time: 1500,
     \   max_width: 80,
     \   use_setline: v:true,
     \ })
+
+" 日本語は漢字とカタカナのまとまりを候補にし、前後の助詞を含めない。
+let s:word = '[一-龯々]+[ァ-ヶー]*|[ァ-ヶー]+|[a-zA-Z0-9_]+'
 
 call ddc#custom#patch_global(#{
     \     ui: 'pum',
@@ -11,11 +13,10 @@ call ddc#custom#patch_global(#{
     \         'InsertEnter',
     \         'TextChangedI',
     \         'TextChangedP',
-    \         'CmdlineEnter',
-    \         'CmdlineChanged',
     \     ],
     \     sources: [
     \         'around',
+    \         'buffer',
     \         'file',
     \         'rg',
     \     ],
@@ -37,99 +38,39 @@ call ddc#custom#patch_global(#{
     \         },
     \         around: #{
     \             mark: 'around',
+    \             keywordPattern: s:word,
+    \             minAutoCompleteLength: 2,
     \         },
     \         buffer: #{
     \             mark: 'buffer',
-    \         },
-    \         cmdline: #{
-    \             mark: 'cmdline',
-    \             forceCompletionPattern: '\\S/\\S*|\\.\\w*',
-    \         },
-    \         input: #{
-    \             mark: 'input',
-    \             forceCompletionPattern: '\\S/\\S*',
-    \             isVolatile: v:true,
-    \         },
-    \         line: #{
-    \             mark: 'line',
-    \             matchers: ['matcher_vimregexp'],
-    \         },
-    \         lsp: #{
-    \             mark: 'lsp',
-    \             forceCompletionPattern: '\\.\\w*|::\\w*|->\\w*',
-    \             dup: 'force',
+    \             keywordPattern: s:word,
+    \             minAutoCompleteLength: 2,
     \         },
     \         file: #{
     \             mark: 'file',
     \             isVolatile: v:true,
     \             minAutoCompleteLength: 1000,
-    \             forceCompletionPattern: '\\S/\\S*',
-    \         },
-    \         shell_native: #{
-    \             mark: 'shell',
-    \             isVolatile: v:true,
-    \             forceCompletionPattern: '\\S/\\S*',
+    \             forceCompletionPattern: '\S/\S*',
     \         },
     \         rg: #{
     \             mark: 'rg',
     \             minAutoCompleteLength: 5,
-    \             enabledIf: "finddir('.git', ';') != ''",
+    \             enabledIf: "finddir('.git', ';') != '' || findfile('.git', ';') != ''",
     \         },
     \     },
     \     sourceParams: #{
     \         buffer: #{
     \             requireSameFiletype: v:false,
     \             limitBytes: 50000,
-    \             fromAltBuf: v:true,
-    \             forceCollect: v:true,
     \         },
     \         file: #{
     \             filenameChars: '[:keyword:].',
-    \         },
-    \         shell_native: #{
-    \             shell: 'zsh',
     \         },
     \     },
     \     postFilters: [
     \         'sorter_head',
     \     ],
     \ })
-
-call ddc#custom#patch_filetype(
-    \     [
-    \         'bash',
-    \         'sh',
-    \         'zsh',
-    \     ],
-    \     #{
-    \         sourceOptions: #{
-    \             _: #{
-    \                 keywordPattern: '[0-9a-zA-Z_./#:-]*',
-    \             },
-    \         },
-    \         sources: [
-    \             'around',
-    \             'shell_native',
-    \         ],
-    \     },
-    \ )
-
-call ddc#custom#patch_filetype(
-    \     [
-    \         'go',
-    \         'terraform',
-    \         'toml',
-    \         'typescript',
-    \         'yaml',
-    \         'vim',
-    \     ],
-    \     #{
-    \         sources: [
-    \             'around',
-    \             'lsp',
-    \         ],
-    \     },
-    \ )
 
 " Keymap for insert mode
 inoremap <expr> <TAB>
@@ -149,5 +90,3 @@ inoremap <expr> q
     \ '<Cmd>call ddc#hide()<CR>' : 'q'
 
 call ddc#enable()
-
-" }}}
