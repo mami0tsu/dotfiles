@@ -13,7 +13,6 @@ call ddc#custom#patch_global(#{
     \         'TextChangedP',
     \         'CmdlineEnter',
     \         'CmdlineChanged',
-    \         'TextChangedT',
     \     ],
     \     sources: [
     \         'around',
@@ -115,19 +114,6 @@ call ddc#custom#patch_filetype(
     \     },
     \ )
 
-call ddc#custom#patch_filetype('deol', #{
-    \     specialBufferCompletion: v:true,
-    \     sourceOptions: #{
-    \         _: #{
-    \             keywordPattern: '[0-9a-zA-Z_./#:-]*',
-    \         },
-    \     },
-    \     sources: [
-    \         'around',
-    \         'shell_native',
-    \     ],
-    \ })
-
 call ddc#custom#patch_filetype(
     \     [
     \         'go',
@@ -144,8 +130,6 @@ call ddc#custom#patch_filetype(
     \         ],
     \     },
     \ )
-
-call ddc#enable_terminal_completion()
 
 " Keymap for insert mode
 inoremap <expr> <TAB>

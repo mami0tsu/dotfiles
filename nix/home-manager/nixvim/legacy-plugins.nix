@@ -36,14 +36,6 @@ in
     rev = "66e23a2a5f76d8a18eea0258c733f23969a607a3";
     hash = "sha256-YjuYLuMiTP9Wv5+1Dt4Rn5eXkwOJexpT8H8ZxgMLeGk=";
   };
-  deol-nvim = buildPlugin {
-    pname = "deol-nvim";
-    owner = "Shougo";
-    repo = "deol.nvim";
-    # renovate: datasource=git-refs packageName=https://github.com/Shougo/deol.nvim currentValue=master
-    rev = "6903fdd4ed0c13850511655ba1b23d4b0f01bf23";
-    hash = "sha256-J9dftuSAmlkuurkA4GwYk67E4mKPow4o2FCoKsH2+zU=";
-  };
 
   ddc-ui-inline = buildPlugin {
     pname = "ddc-ui-inline";

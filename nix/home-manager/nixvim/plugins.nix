@@ -51,7 +51,6 @@ in
       ddu-filter-matcher_substring
       ddu-filter-sorter_alpha
       ddu-column-filename
-      deol-nvim
       vim-goimports
       moody-nvim
     ]);
@@ -60,8 +59,6 @@ in
       autocmd BufWritePre *.md PrettierAsync
 
       let g:previm_open_cmd = 'open -a Google\ Chrome'
-      let g:deol#external_history_path = '${config.xdg.stateHome}/zsh_history'
-      let g:deol#prompt_pattern = '\w*>'
 
       let g:terraform_fmt_on_save = 1
     '';
@@ -93,7 +90,6 @@ in
           mantle = "#000000";
           crust = "#000000";
         };
-        term_colors = true;
         integrations = {
           gitsigns = true;
           markdown = true;

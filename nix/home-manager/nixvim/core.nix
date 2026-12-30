@@ -44,13 +44,6 @@
       vim.opt.shortmess:append("c")
     '';
 
-    userCommands = {
-      T = {
-        command = "split | wincmd j | resize 20 | terminal <args>";
-        nargs = "*";
-      };
-    };
-
     keymaps = [
       {
         mode = "n";
@@ -190,15 +183,6 @@
           silent = true;
         };
       }
-      {
-        mode = "t";
-        key = "<C-[>";
-        action = "<C-\\><C-n>";
-        options = {
-          noremap = true;
-          silent = true;
-        };
-      }
     ];
 
     autoCmd = [
@@ -324,11 +308,6 @@
         event = "FileType";
         pattern = "vim";
         command = "setlocal ts=4 sts=4 sw=4";
-      }
-      {
-        event = "TermOpen";
-        pattern = "*";
-        command = "startinsert";
       }
     ];
   };
