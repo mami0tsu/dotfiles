@@ -1,5 +1,5 @@
 ---
-# CI 用の macOS 構成をビルドし flake に定義したチェックを実行する
+# macOS 構成をビルドし、Neovim の起動と flake のチェックを実行する
 name: Nix Config Test
 
 # Nix 設定と依存の変更を macOS 上でビルドして検証する
@@ -11,6 +11,7 @@ on:
       - flake.lock
       - flake.nix
       - nix/**
+      - nvim/**
       - package.json
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - flake.lock
       - flake.nix
       - nix/**
+      - nvim/**
       - package.json
 
 # ワークフローレベルではパーミッションを設定しない
@@ -60,8 +62,22 @@ jobs:
 
       # CI 用の構成をビルドし、ロックファイルを更新せずに検証する
       - name: Build Darwin Configuration
+        id: darwin
         run: nix build --no-link --no-update-lock-file --print-build-logs .#darwinConfigurations.ci.system
 
-      # flake に定義したパッケージのスモークテストと構文チェックも実行する
+      # Darwin のビルドで生成済みの Home Manager 設定を使って起動する
+      - name: Test Neovim
+        timeout-minutes: 2
+        run: |
+          generation=$(nix path-info --offline --no-update-lock-file \
+            '.#darwinConfigurations.ci.config.home-manager.users.ci.home.activationPackage')
+          export XDG_CONFIG_HOME="$generation/home-files/.config"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/nvim-cache"
+          export XDG_STATE_HOME="$RUNNER_TEMP/nvim-state"
+          mkdir -p "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
+          "$generation/home-path/bin/nvim" --headless -i NONE "+qa!"
+
+      # Neovim の起動に失敗しても独立した flake チェックは実行する
       - name: Run Flake Checks
+        if: ${{ !cancelled() && steps.darwin.outcome == 'success' }}
         run: nix flake check --no-update-lock-file
