@@ -9,6 +9,6 @@
 .github/actions/*/node_modules/
 apm_modules/
 /agents/marketplaces/mami0tsu/.generated/
-/agents/mcp/**/__pycache__/
+/agents/mcp/rex-agent
 /agents/mcp/server
 /agents/mcp/**/*.sqlite*

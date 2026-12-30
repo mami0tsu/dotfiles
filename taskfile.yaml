@@ -3,7 +3,9 @@ version: '3'
 includes:
   agent-plugins: ./taskfiles/agent-plugins.yaml
   agent-skills: ./taskfiles/agent-skills.yaml
-  mcp: ./taskfiles/mcp.yaml
+  mcp:
+    taskfile: ./taskfiles/mcp.yaml
+    dir: ./agents/mcp
   nix: ./taskfiles/nix.yaml
 
 env:

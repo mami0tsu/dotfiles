@@ -21,10 +21,12 @@ flowchart TB
         subgraph Repo["リポジトリごとのセッション"]
             W["担当 CLI<br/>タスクごとのタブ"]
         end
-        O --> K["CLI のフック"]
+        O --> K["rex-agent hook"]
         W --> K
         K -->|起動| L["Rex の Lua"]
-        I -->|ペインを選択| L
+        L --> G["rex-agent worktrees"]
+        G -->|起動| W
+        I -->|ペインを選択| R["Rex CLI"]
     end
     subgraph Container["ローカルコンテナ"]
         S["MCP サーバー"]
@@ -40,8 +42,9 @@ flowchart TB
 
 | 構成要素 | 担当する処理 |
 | - | - |
-| Rex の Lua アクション | タスク用のタブを開き、CLI を起動する。人間が指定したときだけ表示を切り替える |
-| CLI のフック | 起動や応答の終了をサーバーに伝え、実行許可を照会する。通知があれば該当する会話に届ける |
+| Rex の Lua アクション | 起動先と CLI を選ぶ。人間が指定したときだけ表示を切り替える |
+| `rex-agent worktrees` | worktree を管理し、セッションやタブを開いて CLI を起動する |
+| `rex-agent hook` | 起動や応答の終了をサーバーに伝える。通知があれば該当する会話に届ける |
 | Inbox | 依頼の詳細を表示し、人間の回答をサーバーに送る |
 | MCP サーバー | タスク、通知先、提出内容、回答を保存し、依頼ごとに回答者と対象を検証する |
 
@@ -63,7 +66,7 @@ SQLite のデータは Docker の名前付きボリュームに残す。[^codex-
 `PreToolUse` は登録前に対象を照合する。
 `PostToolUse` は登録後にもう一度確認し、起動権を取得できた場合に `rex do new_session` を呼ぶ。
 `project` には Mac で解決した絶対パス、`agent` には `codex` または `claude` を渡す。
-[new_session](../../rex/sessions.lua) は `run_id` を [worktrees.py](../../rex/worktrees.py) に渡す。
+[new_session](../../rex/sessions.lua) は `run_id` を [rex-agent worktrees](../../agents/mcp/cmd/rex-agent/worktrees.go) に渡す。
 同じリポジトリの担当用セッションがあれば `rex run` でタブを追加する。
 手動での起動手順と [既存のフック](../../rex/setup.lua) は維持する。[^workspaces][^codex-hooks][^claude-hooks][^ghq]
 

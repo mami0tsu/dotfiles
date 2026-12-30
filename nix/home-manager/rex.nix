@@ -3,16 +3,25 @@ let
   localPackages = self.packages.${pkgs.stdenv.hostPlatform.system};
   inherit (localPackages) rexiew;
   rex = "${darwinConfig.homebrew.prefix}/bin/rex";
+  rex-agent = pkgs.buildGoModule {
+    pname = "rex-agent";
+    version = "0.1.0";
+    # Mac 側は標準ライブラリだけでビルドし、サーバーの依存を取り込まない。
+    src = ../../agents/mcp/cmd/rex-agent;
+    postPatch = "go mod init github.com/mami0tsu/dotfiles/agents/mcp/cmd/rex-agent";
+    vendorHash = null;
+    nativeCheckInputs = [ pkgs.git localPackages.git-wt ];
+    meta.mainProgram = "rex-agent";
+  };
   worktrees = pkgs.writeShellScript "rex-worktrees" ''
     export PATH=${lib.makeBinPath [ pkgs.git localPackages.git-wt ]}:/usr/bin:/bin
     export REX_EXECUTABLE=${lib.escapeShellArg rex}
-    export REX_AGENT_SCRIPT=${../../agents/mcp/client.py}
-    exec ${lib.getExe pkgs.python3} ${../../rex/worktrees.py} \
+    exec ${lib.getExe rex-agent} worktrees \
       ${lib.escapeShellArg "${config.xdg.stateHome}/rex/worktrees"} "$@"
   '';
 in
 {
-  home.packages = [ rexiew ];
+  home.packages = [ rexiew rex-agent ];
 
   launchd.agents.rex-worktrees = {
     enable = true;

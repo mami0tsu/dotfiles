@@ -19,7 +19,7 @@ Rex で `Ctrl+T` に続けて `A` を押し、オーケストレーターに Cod
 ターミナルからは `task mcp:home -- codex` または `task mcp:home -- claude` で指定できる。
 どちらの方法でも既存の `home` を再利用する。
 CLI を切り替えるには、作業を終えて `home` セッションを閉じてから選び直す。
-初回にフォルダやフックの信頼確認を求められたら、対象のリポジトリと [client.py](../../agents/mcp/client.py) を確認して判断する。
+初回にフォルダやフックの信頼確認を求められたら、対象のリポジトリと [フックの処理](../../agents/mcp/cmd/rex-agent/hooks.go) を確認して判断する。
 
 `task mcp:down`（別名 `task mcp:stop`）でサーバーを停止しても、名前付きボリュームと `~/.local/state/rex-agents` の認証情報は残る。
 次回は `task mcp:up`（別名 `task mcp:start`）で起動できる。
@@ -33,17 +33,20 @@ Inbox だけを終了するには `q` を押す。
 | サーバー | Go 標準の `net/http` と [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) | 1つのポートで MCP と通常の HTTP API を受け付ける |
 | 永続化 | `database/sql` と `modernc.org/sqlite` | CGO を無効にしたまま SQLite を組み込める |
 | 実行環境 | Docker Compose と `gcr.io/distroless/static-debian13:nonroot` | 静的バイナリを非 root で起動できる |
-| Mac 上の操作 | Rex Lua と Python 3 の標準ライブラリ | [既存の worktree 作成処理](../../rex/worktrees.py)と同じ環境でフックと Inbox を動かせる |
+| Mac 上の操作 | Rex の Lua と Go の標準ライブラリ | worktree の管理、フック、Inbox を1つのコマンドで配布できる |
 
 [^sqlite]
 
 ```mermaid
 flowchart TB
     subgraph Mac["Mac"]
-        C["標準 CLI"] --> H["フック"]
-        H --> R["Rex Lua"]
+        C["標準 CLI"] --> H["rex-agent hook"]
+        H -->|new_session| R["Rex Lua"]
+        R --> W["rex-agent worktrees"]
+        W --> C
         H --> Q["codex queue"]
-        I["Inbox"] --> Q
+        W --> I["rex-agent inbox"]
+        I --> Q
     end
     subgraph Go["コンテナ内の Go サーバー"]
         A["net/http で認証"]
@@ -57,6 +60,12 @@ flowchart TB
     H -->|HTTP| A
     I -->|HTTP| A
 ```
+
+Mac では [rex-agent](../../agents/mcp/cmd/rex-agent/) を Home Manager で配布する。
+Rex の Lua は起動先を選び、`rex-agent` に worktree の作成と CLI の起動を任せる。
+フックは必要なときだけ `rex-agent` を呼び出す。
+Inbox は専用のペインで動く。
+Mac 側に連携用の常駐サービスは置かない。
 
 [agents/mcp](../../agents/mcp/) の `cmd/server` で HTTP サーバーと DB を初期化する。
 `internal/api` で MCP と HTTP API の入力を共通の Go の型に変換し、`internal/tasks` に状態の判定と SQL をまとめる。
