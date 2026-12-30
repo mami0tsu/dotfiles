@@ -5,7 +5,6 @@ import { basename, dirname, join } from "node:path";
 type Mode = "changed" | "all" | "check";
 
 const pluginFile = "nix/home-manager/nixvim/legacy-plugins.nix";
-const sourcePackages = new Set(["git-open-src", "zsh-defer-src"]);
 const releasePackages = new Set(["apm", "ax", "claude-code", "codex", "gh-aw", "gh-stack", "git-wt", "rexiew", "roots"]);
 const multiPlatformReleasePackages = new Set(["arbitre", "gh-actions-lock"]);
 const hashLine = /^([\t ]*)hash[\t ]*=[\t ]*"([^"\r\n]+)";[\t ]*$/gm;
@@ -59,17 +58,6 @@ function replaceSingleHash(file: string, hash: string): void {
   writeAtomically(file, content);
 }
 
-function updateSourcePackage(file: string): void {
-  const content = readFileSync(file, "utf8");
-  const owner = content.match(/^\s*owner\s*=\s*"([^"\r\n]+)";\s*$/m)?.[1];
-  const repo = content.match(/^\s*repo\s*=\s*"([^"\r\n]+)";\s*$/m)?.[1];
-  const revision = content.match(/^\s*rev\s*=\s*"([a-f0-9]{40})";\s*$/m)?.[1];
-  if (!owner || !repo || !revision) {
-    throw new Error(`Incomplete GitHub source metadata in ${file}`);
-  }
-  replaceSingleHash(file, prefetchHash(`https://github.com/${owner}/${repo}/archive/${revision}.tar.gz`, true));
-}
-
 function updateWithNixUpdate(packageName: string): void {
   const system = nix("eval", "--impure", "--raw", "--expr", "builtins.currentSystem").trim();
   nix("run", "nixpkgs#nix-update", "--", "--flake", "--system", system, "--version=skip", packageName);
@@ -99,9 +87,7 @@ function updateChangedPackages(): void {
       continue;
     }
     const packageName = basename(file, ".nix");
-    if (sourcePackages.has(packageName)) {
-      updateSourcePackage(file);
-    } else if (multiPlatformReleasePackages.has(packageName)) {
+    if (multiPlatformReleasePackages.has(packageName)) {
       updateMultiPlatformRelease(file, packageName);
     } else if (releasePackages.has(packageName)) {
       const url = nix("eval", "--raw", `.#packages.aarch64-darwin.${packageName}.src.url`).trim();
