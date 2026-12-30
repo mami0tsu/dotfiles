@@ -1,0 +1,19 @@
+version: '3'
+
+tasks:
+  up:
+    desc: Start the Rex MCP server. Repositories are resolved on demand with ghq.
+    aliases: [start]
+    cmds:
+      - python3 "$REPO_ROOT/agents/mcp/manage.py" up {{.CLI_ARGS}}
+
+  down:
+    desc: Stop the Rex MCP server and keep its data.
+    aliases: [stop]
+    cmds:
+      - python3 "$REPO_ROOT/agents/mcp/manage.py" down
+
+  home:
+    desc: Open Rex home with Codex or Claude Code (-- codex or -- claude).
+    cmds:
+      - python3 "$REPO_ROOT/agents/mcp/manage.py" home {{.CLI_ARGS}}

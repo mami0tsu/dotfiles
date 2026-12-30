@@ -1,3 +1,4 @@
+import fcntl
 import json
 import os
 import re
@@ -80,15 +81,87 @@ def remove(root, branch):
     return not checkout.exists()
 
 
-def create(state, project, agent):
+def agent_command(agent, run_id):
+    return [
+        "--shell=none", "--",
+        sys.executable, os.environ["REX_AGENT_SCRIPT"], agent, run_id,
+    ]
+
+
+def managed_session(state, root, cwd, branch, agent, run_id):
+    # 同じリポジトリへの同時依頼でも最初のセッションを共有する。
+    with (state / "agent.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        active = {s["session_id"] for s in json.loads(run([REX, "ls", "--json"]))["sessions"]}
+        for path in state.glob("rex-*.json"):
+            record = json.loads(path.read_text())
+            if (record.get("managed") and record["root"] == str(root)
+                    and record["session"] in active):
+                session = record["session"]
+                run([REX, "run", "-s", session, "--cwd", str(cwd), "--focus=false",
+                     "--label", branch, *agent_command(agent, run_id)])
+                break
+        else:
+            label = root.name[:128] if not root.name.startswith("-") else "repo"
+            session = run([REX, "new", "--cwd", str(cwd), "--window", branch,
+                           label, *agent_command(agent, run_id)])
+        if not SESSION_ID.fullmatch(session):
+            raise RuntimeError(f"Missing session for {branch}")
+        save(state / f"{branch}.json", {"root": str(root), "session": session, "managed": True})
+        return session
+
+
+def find_home(state, sessions):
+    # セッション名は CLI のフックで変わることがある。
+    record = state / "home.json"
+    if record.exists():
+        session = json.loads(record.read_text())["session"]
+        if any(s["session_id"] == session for s in sessions):
+            return session
+    return None
+
+
+def home_session(state, project, agent):
+    state.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (state / "agent.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        # 選択画面を開いている間に別の起動が完了した場合も再利用する。
+        sessions = json.loads(run([REX, "ls", "--json"]))["sessions"]
+        session = find_home(state, sessions)
+        if session:
+            return session
+        if any(s.get("label") == "home" for s in sessions):
+            raise RuntimeError("A separate session named home is already open")
+        run([sys.executable, os.environ["REX_AGENT_SCRIPT"], "check"])
+        session = run([REX, "new", "home", "--cwd", str(project.resolve(strict=True)),
+                       *agent_command(agent, "home")])
+        if not SESSION_ID.fullmatch(session):
+            raise RuntimeError("Missing home session ID")
+        save(state / "home.json", {"session": session})
+        run([REX, "run", "-s", session, "--split=right", "--focus=false",
+             "--label", "Inbox", *agent_command("inbox", "home")])
+        return session
+
+
+def create(state, project, agent, run_id=None):
     if agent not in ("codex", "claude", "shell"):
         raise ValueError("Choose codex, claude or shell")
     project = Path(project)
     if not project.is_absolute():
         raise ValueError("Expected an absolute project path")
+    if run_id:
+        if agent == "shell":
+            raise ValueError("Choose codex or claude for managed tasks")
+        if run_id == "home":
+            print(home_session(state, project, agent))
+            return
+        if str(uuid.UUID(run_id)) != run_id:
+            raise ValueError("Invalid run ID")
     project = project.resolve(strict=True)
     source = repository_root(project)
     if source is None:
+        if run_id:
+            raise ValueError("Managed tasks require a Git repository")
         print(start_session(project, project, agent))
         return
 
@@ -103,6 +176,9 @@ def create(state, project, agent):
         run(["git-wt", "--nocd", "--basedir", ".worktrees", branch, head], root)
         if not cwd.is_dir():
             raise RuntimeError(f"Project is missing from the checkout: {cwd}")
+        if run_id:
+            print(managed_session(state, root, cwd, branch, agent, run_id))
+            return
         session = start_session(project, cwd, agent, branch)
     except (OSError, RuntimeError):
         remove(root, branch)
@@ -148,6 +224,9 @@ if __name__ == "__main__":
     try:
         if sys.argv[2] == "cleanup":
             cleanup(state)
+        elif sys.argv[2] == "find-home":
+            sessions = json.loads(run([REX, "ls", "--json"]))["sessions"]
+            print(find_home(state, sessions) or "")
         else:
             create(state, *sys.argv[3:])
     except (OSError, ValueError, RuntimeError) as error:

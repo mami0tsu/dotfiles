@@ -6,6 +6,7 @@ let
   worktrees = pkgs.writeShellScript "rex-worktrees" ''
     export PATH=${lib.makeBinPath [ pkgs.git localPackages.git-wt ]}:/usr/bin:/bin
     export REX_EXECUTABLE=${lib.escapeShellArg rex}
+    export REX_AGENT_SCRIPT=${../../agents/mcp/client.py}
     exec ${lib.getExe pkgs.python3} ${../../rex/worktrees.py} \
       ${lib.escapeShellArg "${config.xdg.stateHome}/rex/worktrees"} "$@"
   '';
