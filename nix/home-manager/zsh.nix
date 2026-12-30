@@ -1,4 +1,12 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  self,
+  ...
+}:
+let
+  inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) nodejs;
+in
 {
   # Home Manager が compinit より前に fpath に追加する site-functions に配置する。
   home.packages = [ pkgs.zsh-completions ];
@@ -16,8 +24,41 @@
       setopt hist_reduce_blanks
       zstyle ':completion:*:default' menu select=1
 
-      # 外部ツール初期化
-      eval "$(fnm env --use-on-cd)"
+      # fnm の system が Homebrew より先に Nix の Node.js を見つけるようにする。
+      path=(${nodejs}/bin "$path[@]")
+      eval "$(fnm env --shell zsh --version-file-strategy local --resolve-engines=true)"
+
+      function _use_project_node() {
+        local dir="$PWD" engine=""
+        # 一番近い指定を使い、Git worktree の外にはさかのぼらない。
+        while true; do
+          [[ -s "$dir/.node-version" || -s "$dir/.nvmrc" ]] && break
+          if [[ -f "$dir/package.json" ]] &&
+             engine=$(${pkgs.gojq}/bin/gojq -er '.engines.node | strings | select(length > 0)' "$dir/package.json" 2>/dev/null); then
+            break
+          fi
+          if [[ -e "$dir/.git" || "$dir" == / ]]; then
+            fnm use --log-level quiet system
+            return
+          fi
+          dir="''${dir:h}"
+        done
+
+        # fnm の選択はシェルごとのリンクに反映される。
+        (builtin cd -q -- "$dir" && fnm use --log-level quiet </dev/null) && return
+        fnm use --log-level quiet system
+        # npm 付属の semver で Nix 版が engines.node を満たす場合は警告しない。
+        if [[ -z "$engine" ]] || ! ${nodejs}/bin/node \
+          ${nodejs}/lib/node_modules/npm/node_modules/semver/bin/semver.js \
+          -r "$engine" ${nodejs.version} >/dev/null; then
+          print -u2 -- "fnm: $dir の指定を解決できないため、Nix の Node.js ${nodejs.version} を使います。"
+        fi
+      }
+
+      autoload -Uz add-zsh-hook
+      add-zsh-hook chpwd _use_project_node
+      _use_project_node
+
       eval "$(git-wt --init zsh)"
 
       # GitHub CLI の認証
