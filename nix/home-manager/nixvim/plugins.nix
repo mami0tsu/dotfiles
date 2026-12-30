@@ -15,66 +15,45 @@ let
 in
 {
   programs.nixvim = {
-    extraPlugins = (with pkgs.vimPlugins; [
-      auto-pairs
-      denops-vim
-      ddc-vim
-      ddc-ui-native
-      ddc-ui-pum
-      ddc-source-around
-      ddc-source-file
-      ddc-source-lsp
-      ddc-filter-matcher_head
-      ddc-filter-sorter_rank
-      pum-vim
-      tcomment_vim
-      vim-prettier
-      vim-terraform
-    ]) ++ (with legacyPlugins; [
-      previm
-      ddc-ui-inline
-      ddc-buffer
-      ddc-source-shell_native
-      ddc-source-input
-      ddc-source-rg
-      ddc-source-line
-      ddc-source-cmdline
-      ddc-source-cmdline-history
-      ddc-filter-matcher_length
-      ddc-filter-matcher_prefix
-      ddc-filter-matcher_vimregexp
-      ddc-filter-sorter_head
-      ddc-filter-converter_remove_overlap
-      ddc-filter-converter_truncate_abbr
-      ddu-vim
-      ddu-commands-vim
-      ddu-ui-ff
-      ddu-ui-filer
-      ddu-source-buffer
-      ddu-source-file
-      ddu-source-file_rec
-      ddu-source-line
-      ddu-source-rg
-      ddu-kind-file
-      ddu-kind-word
-      ddu-filter-matcher_files
-      ddu-filter-matcher_relative
-      ddu-filter-matcher_substring
-      ddu-filter-sorter_alpha
-      ddu-column-filename
-      deol-nvim
-      vim-goimports
-      moody-nvim
-    ]);
+    extraPlugins =
+      (with pkgs.vimPlugins; [
+        denops-vim
+        ddc-vim
+        ddc-ui-pum
+        ddc-source-around
+        ddc-source-file
+        ddc-filter-matcher_head
+        ddc-filter-sorter_rank
+        pum-vim
+        vim-prettier
+      ])
+      ++ (with legacyPlugins; [
+        ddc-buffer
+        ddc-source-rg
+        ddc-filter-matcher_length
+        ddc-filter-sorter_head
+        ddc-filter-converter_remove_overlap
+        ddc-filter-converter_truncate_abbr
+        ddu-vim
+        ddu-commands-vim
+        ddu-ui-ff
+        ddu-ui-filer
+        ddu-source-buffer
+        ddu-source-file
+        ddu-source-file_rec
+        ddu-source-line
+        ddu-source-rg
+        ddu-kind-file
+        ddu-filter-matcher_files
+        ddu-filter-matcher_relative
+        ddu-filter-matcher_substring
+        ddu-filter-sorter_alpha
+        moody-nvim
+      ]);
 
     extraConfigVim = ''
-      autocmd BufWritePre *.md PrettierAsync
-
-      let g:previm_open_cmd = 'open -a Google\ Chrome'
-      let g:deol#external_history_path = '${config.xdg.stateHome}/zsh_history'
-      let g:deol#prompt_pattern = '\w*>'
-
-      let g:terraform_fmt_on_save = 1
+      let g:prettier#exec_cmd_path = '${pkgs.prettier}/bin/prettier'
+      autocmd BufWritePre *.md,*.markdown Prettier
     '';
 
     diagnostic.settings = {
@@ -104,7 +83,6 @@ in
           mantle = "#000000";
           crust = "#000000";
         };
-        term_colors = true;
         integrations = {
           gitsigns = true;
           markdown = true;
@@ -202,87 +180,29 @@ in
 
       treesitter = {
         enable = true;
-        grammarPackages =
-          with config.programs.nixvim.plugins.treesitter.package.builtGrammars;
-          [
-            bash
-            dockerfile
-            go
-            gomod
-            gosum
-            gowork
-            javascript
-            json
-            lua
-            markdown
-            markdown_inline
-            nix
-            terraform
-            toml
-            tsx
-            typescript
-            vim
-            vimdoc
-            yaml
-          ];
+        grammarPackages = with config.programs.nixvim.plugins.treesitter.package.builtGrammars; [
+          bash
+          dockerfile
+          go
+          gomod
+          gosum
+          gowork
+          javascript
+          json
+          lua
+          markdown
+          markdown_inline
+          nix
+          terraform
+          toml
+          tsx
+          typescript
+          vim
+          vimdoc
+          yaml
+        ];
         highlight.enable = true;
         indent.enable = true;
-      };
-
-      render-markdown = {
-        enable = true;
-        settings = {
-          enabled = true;
-          max_file_size = 1.5;
-          markdown_query = ''
-            (atx_heading [
-                (atx_h1_marker)
-                (atx_h2_marker)
-                (atx_h3_marker)
-                (atx_h4_marker)
-                (atx_h5_marker)
-                (atx_h6_marker)
-            ] @heading)
-
-            (thematic_break) @dash
-
-            (fenced_code_block) @code
-
-            [
-                (list_marker_plus)
-                (list_marker_minus)
-                (list_marker_star)
-            ] @list_marker
-
-            (task_list_marker_unchecked) @checkbox_unchecked
-            (task_list_marker_checked) @checkbox_checked
-
-            (block_quote) @quote
-
-            (pipe_table) @table
-          '';
-          markdown_quote_query = ''
-            [
-                (block_quote_marker)
-                (block_continuation)
-            ] @quote_marker
-          '';
-          inline_query = ''
-            (code_span) @code
-
-            (shortcut_link) @callout
-
-            [(inline_link) (image)] @link
-          '';
-          inline_link_query = "[(inline_link) (image)] @link";
-          log_level = "error";
-          file_types = [ "markdown" ];
-          render_modes = [
-            "n"
-            "c"
-          ];
-          exclude.buftypes = [ ];
-        };
       };
 
       lualine = {

@@ -8,15 +8,18 @@ nnoremap <Space>g <Cmd>Ddu
 nnoremap <Space>s <Cmd>Ddu
     \ -name=file file_rec
     \ <CR>
-nnoremap <Space>t <Cmd>Ddu
-    \ -name=terminal deol
-    \ <CR>
 nnoremap / <Cmd>Ddu
     \ -name=line line
     \ <CR>
 " }}}
 
 " ddu-ff {{{
+augroup ddu_ui_ff_settings
+    autocmd!
+    autocmd FileType ddu-ff call s:ddu_ff_settings()
+augroup END
+
+function! s:ddu_ff_settings() abort
 nnoremap <buffer> <Space>
     \ <Cmd>call ddu#ui#do_action('toggleSelectItem')<CR>
 nnoremap <buffer> *
@@ -32,9 +35,7 @@ nnoremap <buffer> q
 nnoremap <buffer> i
     \ <Cmd>call ddu#ui#do_action('openFilterWindow')<CR>
 nnoremap <buffer> <CR>
-    \ <Cmd>call ddu#ui#do_action('itemAction',
-    \ ddu#ui#get_item()->get('action', {})->get('existsDeol', v:false) ?
-    \ #{ name: 'edit' } : {})<CR>
+    \ <Cmd>call ddu#ui#do_action('itemAction')<CR>
 nnoremap <buffer> N
     \ <Cmd>call ddu#ui#do_action('itemAction',
     \ #{ name: 'newFile' })<CR>
@@ -51,18 +52,5 @@ nnoremap <buffer> y
     \ <Cmd>call ddu#ui#do_action('itemAction', #{ name: 'yank' })<CR>
 nnoremap <buffer> g
     \ <Cmd>call ddu#ui#do_action('itemAction', #{ name: 'grep' })<CR>
-" }}}
-
-" ddu-ff-filter {{{
-inoremap <buffer> <CR>
-    \ <Esc><Cmd>call ddu#ui#do_action('closeFilterWindow')<CR>
-nnoremap <buffer> <CR>
-    \ <Cmd>call ddu#ui#do_action('closeFilterWindow')<CR>
-nnoremap <buffer> q
-    \ <Cmd>call ddu#ui#do_action('closeFilterWindow')<CR>
-" }}}
-
-" deol {{{
-nnoremap <buffer> q
-    \ <Plug>(deol_quit)
+endfunction
 " }}}
