@@ -19,6 +19,12 @@ in
 
     autoMigrate = true;
     enableRosetta = false;
+
+    # core を指定すると nix-homebrew が Formula と Cask の両方で API を無効にする。
+    taps = {
+      "homebrew/homebrew-core" = inputs.homebrew-core;
+      "homebrew/homebrew-cask" = inputs.homebrew-cask;
+    };
   };
 
   homebrew = {
