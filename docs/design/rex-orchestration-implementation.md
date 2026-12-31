@@ -248,24 +248,27 @@ stateDiagram-v2
 | 質問に答えるか成果物を差し戻す | `working` | `answer` または `revise` |
 | 人間が成果物を承認する | `done` | `approve` |
 
-### 状態名の見直し案
+### タスクを主語にした状態名の案
 
-現行の値には担当エージェントの動作と依頼の状態が混在する。
-次の案ではタスクの工程を名詞で表し、次に動く主体を別に示す。
-SQLite の保存値は上の図のままである。
+`tasks.status` には `The task is …` の空欄に入る単語を使う。
+以下は設計案で、現在の保存値は上の図のとおりである。
 
-| 現行の `tasks.status` | 工程名の案 | タスクの状況 | 次に処理する主体 |
-| - | - | - | - |
-| `assigned` | `startup` | 割り当て済みで会話の登録待ち | Mac の起動処理と `SessionStart` フック |
-| `working` | `execution` | 初回の作業または回答後の作業 | 担当エージェント |
-| `draft` | `handoff` | 質問または提出を保存済みで応答の終了待ち | 担当エージェントの `Stop` フック |
-| `waiting` | `review` | 質問への回答または成果物の判断待ち | オーケストレーター、または依頼を受けた人間 |
-| `attention` | `interruption` | 質問も提出もないまま応答が終了 | 状況を確認する人間と作業を再開する担当エージェント |
-| `done` | `completion` | 人間が成果物を承認済み | なし |
+| 提案する `tasks.status` | タスクの状態 | 現行の `tasks.status` |
+| - | - | - |
+| `assigned` | 担当エージェントに割り当てられ、会話の登録を待っている | `assigned` |
+| `active` | 作業が進行中である。回答や差し戻しを受けて再開した場合も含む | `working` または `draft` |
+| `blocked` | 質問への回答か成果物の判断が届くまで先に進めない | `waiting` |
+| `stalled` | 質問も提出もないまま担当エージェントの応答が終わり、作業が止まっている | `attention` |
+| `completed` | 人間が成果物を承認し、作業が完了している | `done` |
 
-差し戻し後の作業も `execution` に含める。
-`review` で誰が判断するかは `requests.state` で区別する。
-Inbox の `attention` は起動の遅れも知らせるため、タスクの中断を表す `interruption` と区別する。
+下書きの対象は質問や提出内容なので、`draft` は `requests.state` にだけ残す。
+`ask` または `submit` で下書きを保存した時点ではタスクを `active` とし、`Stop` で依頼が確定した時点で `blocked` に移す。
+これで応答の終了待ちも区別できる。
+
+`blocked` では回答や判断を待つ相手が決まっている。
+`requests.state` が `review` ならオーケストレーター、`human` なら人間が判断する。
+`stalled` では回答待ちの依頼がないため、担当エージェントの作業状況を確認する。
+Inbox の `attention` は起動の遅れも知らせる表示名として残す。
 
 ## 待機中の会話への通知
 
