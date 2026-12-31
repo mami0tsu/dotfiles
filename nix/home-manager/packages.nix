@@ -33,6 +33,7 @@ in
     localPackages.cue
     localPackages.difit
     localPackages.knap
+    localPackages.mddog
     docker_29 # v29.10.1
     fzf # v0.76.0
     ghq # v1.12.0
