@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 const testID = "01234567-89ab-4cde-8abc-123456789abc"
@@ -249,36 +248,5 @@ esac
 	log := readFile(t, filepath.Join(c.home, "log"))
 	if strings.Count(log, "focus") != 1 || !strings.Contains(log, "focus -s session:worker "+block) || !strings.Contains(log, "-C client:one do session.select session_id=session:worker") {
 		t.Fatal(log)
-	}
-}
-
-func TestInbox(t *testing.T) {
-	c := testClient(t)
-	r, w := io.Pipe()
-	defer r.Close()
-	defer w.Close()
-	calls := 0
-	c.http.Transport = transport(func(req *http.Request) string {
-		calls++
-		if calls == 1 {
-			return ""
-		}
-		if calls == 2 {
-			go io.WriteString(w, "1\nanswer\nyes\nq\n")
-		}
-		if req.URL.Path == "/v1/decisions" {
-			var answer fields
-			must(t, json.NewDecoder(req.Body).Decode(&answer))
-			if answer["request_id"] != "id" || answer["message"] != "yes" || answer["action"] != "answer" {
-				t.Fatal(answer)
-			}
-			return "{}"
-		}
-		return `{"items":[{"kind":"question","repo":"host","body":"\u001b[31mtext","request_id":"id"}]}`
-	})
-	var out strings.Builder
-	must(t, c.inbox(r, &out, time.Millisecond))
-	if calls < 4 || !strings.Contains(out.String(), "再接続中") || !strings.Contains(out.String(), `\u001b[31mtext`) {
-		t.Fatal(out.String())
 	}
 }

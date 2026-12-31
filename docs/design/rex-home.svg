@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="460" viewBox="0 0 1060 460" role="img" aria-labelledby="title desc">
   <title id="title">Rex の home セッション</title>
-  <desc id="desc">左はオーケストレーターとの対話、右は Inbox。2 番のレビューを開いて承認か差し戻しを選ぶ場面。</desc>
+  <desc id="desc">左はオーケストレーターとの対話、右は Inbox。1 番の質問を折りたたみ、2 番のレビューを開いて承認ボタンを選択した場面。</desc>
   <style>
     text { font: 18px "SFMono-Regular", Consolas, "Liberation Mono", "Hiragino Sans", "Noto Sans CJK JP", monospace; fill: #e6edf5 }
     .title { font-weight: bold; font-size: 19px }
@@ -9,6 +9,7 @@
     .mint { fill: #70e0c1 }
     .amber { fill: #ffc578 }
     .blue { fill: #91c4ff }
+    .selected { fill: #101a23; font-weight: bold }
     .line { stroke: #394558; stroke-width: 1 }
   </style>
   <rect x="1" y="1" width="1058" height="458" rx="15" fill="#121923" stroke="#394558" stroke-width="2"/>
@@ -37,29 +38,38 @@
     <text x="38" y="423" class="muted">指示を入力</text>
   </g>
   <g transform="translate(534 0)">
-    <path d="M1 77L6 65H20L25 77V84H1ZM1 76H8L10 79H16L18 76H25" fill="none" stroke="#70e0c1" stroke-width="2" stroke-linejoin="round"/>
-    <text x="39" y="81" class="title">Inbox</text>
-    <text x="500" y="80" text-anchor="end" class="sub">番号で詳細を開く / q で終了</text>
-    <text x="12" y="148">1</text>
-    <text x="55" y="148">repo-a</text>
-    <text x="164" y="148" class="blue">question</text>
-    <text x="323" y="148" class="muted">04b7a5e1…</text>
-    <rect y="164" width="500" height="40" rx="5" fill="#293441"/>
-    <rect y="164" width="3" height="40" rx="1.5" fill="#ffc578"/>
-    <text x="12" y="190">2</text>
-    <text x="55" y="190">repo-b</text>
-    <text x="164" y="190" class="amber">review</text>
-    <text x="323" y="190" class="muted">5ea940bc…</text>
-    <text x="12" y="239" class="amber">❯ 2</text>
-    <text x="12" y="273" class="muted">checks</text>
-    <text x="144" y="273">テスト成功</text>
-    <text x="12" y="304" class="muted">criteria</text>
-    <text x="144" y="304">受け入れ条件 …</text>
-    <text x="12" y="335" class="muted">diff</text>
-    <text x="144" y="335">変更差分 …</text>
-    <text x="12" y="366" class="muted">kind</text>
-    <text x="144" y="366">review</text>
-    <path d="M0 383H500" class="line"/>
-    <text x="12" y="423"><tspan class="mint">approve</tspan> / <tspan class="amber">revise</tspan> / <tspan class="blue">open</tspan> (Enter で戻る) &gt; <tspan class="mint">▌</tspan></text>
+    <rect y="55" width="500" height="38" rx="5" fill="#233246"/>
+    <path d="M158 69h15l-7.5 10z" fill="#70e0c1"/>
+    <text x="265" y="81" text-anchor="middle" class="title">Inbox   2 件</text>
+    <path d="M14 115v14l10-7z" fill="#acbbcf"/>
+    <text x="41" y="129">1</text>
+    <text x="84" y="129" class="blue">question</text>
+    <text x="239" y="129">repo-a</text>
+    <rect y="142" width="500" height="34" rx="4" fill="#70e0c1"/>
+    <path d="M12 155h14l-7 10z" fill="#101a23"/>
+    <text x="41" y="165" class="selected">2</text>
+    <text x="84" y="165" class="selected">review</text>
+    <text x="239" y="165" class="selected">repo-b</text>
+    <path d="M217 196H1V360H499V196H283" class="line" fill="none"/>
+    <text x="250" y="202" class="sub" text-anchor="middle">詳細</text>
+    <text x="16" y="229" class="muted">repo</text>
+    <text x="148" y="229">repo-b</text>
+    <text x="16" y="257" class="muted">kind</text>
+    <text x="148" y="257">review</text>
+    <text x="16" y="285" class="muted">criteria</text>
+    <text x="148" y="285">受け入れ条件 …</text>
+    <text x="16" y="313" class="muted">checks</text>
+    <text x="148" y="313">テスト成功</text>
+    <text x="16" y="341" class="muted">diff</text>
+    <text x="148" y="341">変更差分 …</text>
+    <g text-anchor="middle">
+      <rect y="373" width="160" height="37" rx="5" fill="#70e0c1"/>
+      <text x="80" y="398" class="selected">承認</text>
+      <rect x="170" y="373" width="160" height="37" rx="5" fill="#233246"/>
+      <text x="250" y="398">差し戻し</text>
+      <rect x="340" y="373" width="160" height="37" rx="5" fill="#233246"/>
+      <text x="420" y="398">ペインを開く</text>
+      <text x="250" y="438" class="sub">Tab / ←→ 選択　 Enter 決定　 Esc 閉じる</text>
+    </g>
   </g>
 </svg>

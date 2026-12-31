@@ -30,7 +30,7 @@ Rex から操作する場合は[キーバインド](../../rex/keybindings.lua)�
 | サーバー | Go 標準の `net/http` と [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) | 1つのポートで MCP と通常の HTTP API を受け付ける |
 | 永続化 | `database/sql` と `modernc.org/sqlite`[^sqlite] | CGO を無効にしたまま SQLite を組み込める |
 | 実行環境 | Docker Compose と `gcr.io/distroless/static-debian13:nonroot` | 静的バイナリを非 root で起動できる |
-| Mac 上の操作 | Rex の Lua と Go の標準ライブラリ | worktree の管理、フック、Inbox を1つのコマンドで配布できる |
+| Mac 上の操作 | Rex の Lua と Go（`tview`、`tcell`） | worktree の管理、フック、Inbox を1つのコマンドで配布できる |
 
 ```mermaid
 flowchart TB
@@ -56,7 +56,8 @@ flowchart TB
     I -->|HTTP| A
 ```
 
-[Mac 側のコマンド](../../agents/mcp/cmd/rex-agent/)は Go の標準ライブラリだけでビルドする。
+[Mac 側のコマンド](../../agents/mcp/cmd/rex-agent/)は Inbox の描画と入力に `tview` と `tcell` を使う。
+[go.mod](../../agents/mcp/go.mod) でバージョンを指定し、[Home Manager の設定](../../nix/home-manager/rex.nix)で依存パッケージのハッシュを固定する。
 フックは必要なときだけコマンドを呼び出し、Inbox は専用のペインで動く。
 Mac 側に連携用の常駐サービスは置かない。
 
@@ -313,17 +314,30 @@ Claude Code では受信側の `Stop` に `asyncRewake` を設定する。
 
 ## Inbox の操作と実行許可の制約
 
-`home` の Inbox は一覧を表示している間、2秒ごとに更新する。
-人間が番号で依頼を選ぶと、その依頼 ID を固定して詳細を表示する。
-仕様の質問には `answer` で回答し、提出には `approve` または `revise` を返す。
-担当エージェントの起動処理は CLI の起動前にペイン ID を仮登録する。
+[Inbox](../../agents/mcp/cmd/rex-agent/inbox_ui.go) は折りたたんでいる間も2秒ごとに一覧を取得する。
+回答先を依頼 ID で識別するため、一覧の順序が変わっても入力中の回答は元の依頼に届く。
+その依頼が一覧から消えた場合は、送信せずに入力欄を閉じる。
+
+| 操作 | キーボード | マウス |
+| - | - | - |
+| 一覧を折りたたむ、または展開する | `i` | Inbox の見出しをクリック |
+| 依頼の詳細を開閉する | `↑` `↓` または `j` `k` で選んで Enter | 依頼の行をクリック |
+| 詳細をスクロールする | Page Up / Page Down | 詳細の上でホイールを回す |
+| ボタンを押す | Tab または `←` `→` で選んで Enter | ボタンをクリック |
+| 入力や確認を取り消す | Esc | 「キャンセル」をクリック |
+
+質問には「回答」、レビューの修正依頼には「差し戻し」を選ぶ。
+本文を入力して Enter を押すか、「送信」をクリックする。
+成果物の「承認」と実行許可の「拒否」には確認画面があり、最初は「キャンセル」を選択している。
+確定するには「承認を確定」または「拒否を確定」を選ぶ。
 
 `attention` は Inbox で状況の確認を促す項目の種類である。
 起動権が未取得の間と、取得から10秒を過ぎても会話が未登録の場合は、タスクを `assigned` のまま表示する。
 作業中の応答が下書きのない状態で終了すると、タスクは `interrupted` になる。
 どちらの場合も一覧には `attention` と表示し、詳細の `body` でタスクの状態を区別する。
 
-ペインを登録済みの依頼では `open` で担当エージェントのタブに移動できる。
+担当エージェントの起動処理は CLI の起動前にペイン ID を仮登録する。
+登録済みの依頼では「ペインを開く」で担当エージェントのタブに移動できる。
 画面の切り替えには `home` を表示する Rex クライアントが1つだけ接続し、Remote Control が有効になっている必要がある。
 
 試作では `PermissionRequest` フックを登録せず、実行許可は元の CLI で判断する。
@@ -338,7 +352,8 @@ Claude Code では受信側の `Stop` に `asyncRewake` を設定する。
 
 | 確認方法 | 確認できた範囲 |
 | - | - |
-| [Mac 側のテスト](../../agents/mcp/cmd/rex-agent/) | Rex の呼び出しを代替し、セッション再利用、フック、Inbox を検証する。Git と `git-wt` は一時リポジトリで動かす |
+| [Mac 側のテスト](../../agents/mcp/cmd/rex-agent/) | Rex の呼び出しを代替し、セッション再利用とフックを検証する。Git と `git-wt` は一時リポジトリで動かす |
+| [Inbox のテスト](../../agents/mcp/cmd/rex-agent/inbox_ui_test.go) | 仮想端末でキー入力とクリックによる開閉、回答、承認、拒否を確認する。一覧の更新や再接続で回答先が変わらないことも検証する |
 | [API のテスト](../../agents/mcp/internal/api/api_test.go)と[保存処理のテスト](../../agents/mcp/internal/tasks/store_test.go) | 依頼、質問、再提出、承認の流れと、起動権の重複取得や権限外の操作の拒否を確認する |
 | [タスクの状態と移行のテスト](../../agents/mcp/internal/tasks/status_test.go) | 5状態の遷移、下書きの引き継ぎ、回答の再開、未知の状態に対するロールバックを確認する |
 | Home Manager と Docker Compose | Nix でビルドした `rex-agent` のフックと Inbox API の認証をコンテナの再起動前後に確認した |

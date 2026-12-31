@@ -6,10 +6,16 @@ let
   rex-agent = pkgs.buildGoModule {
     pname = "rex-agent";
     version = "0.1.0";
-    # Mac 側は標準ライブラリだけでビルドし、サーバーの依存を取り込まない。
-    src = ../../agents/mcp/cmd/rex-agent;
-    postPatch = "go mod init github.com/mami0tsu/dotfiles/agents/mcp/cmd/rex-agent";
-    vendorHash = null;
+    src = lib.fileset.toSource {
+      root = ../../agents/mcp;
+      fileset = lib.fileset.unions [
+        ../../agents/mcp/go.mod
+        ../../agents/mcp/go.sum
+        ../../agents/mcp/cmd/rex-agent
+      ];
+    };
+    subPackages = [ "cmd/rex-agent" ];
+    vendorHash = "sha256-YNpOGdH5TCcaOBQB9GQYATsr8qoRK9m1gse59bxvvQw=";
     nativeCheckInputs = [ pkgs.git localPackages.git-wt ];
     meta.mainProgram = "rex-agent";
   };

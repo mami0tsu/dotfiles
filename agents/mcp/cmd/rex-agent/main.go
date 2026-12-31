@@ -99,7 +99,7 @@ func (c *client) run(args []string) error {
 			}
 		case "inbox":
 			if len(args) == 1 {
-				return c.inbox(os.Stdin, os.Stdout, 2*time.Second)
+				return c.inbox()
 			}
 		}
 	}

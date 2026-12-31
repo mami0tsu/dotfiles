@@ -1,18 +1,14 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
-	"io"
-	"maps"
 	"os"
-	"reflect"
-	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/rivo/tview"
 )
 
 func (c *client) openPane(block string) error {
@@ -56,113 +52,66 @@ func safe(value any) string {
 	return b.String()
 }
 
-const clearInbox = "\033[2J\033[HInbox    "
+type inboxAction struct {
+	id, block, action, message string
+}
 
-func (c *client) inbox(in io.Reader, out io.Writer, interval time.Duration) error {
+func (c *client) inbox() error {
 	token, err := c.token("inbox")
 	if err != nil {
 		return err
 	}
-	lines := make(chan string)
+	app := tview.NewApplication().EnableMouse(true).EnablePaste(true)
+	actions := make(chan inboxAction, 1)
+	ui := newInbox(app, func(a inboxAction) { actions <- a })
 	done := make(chan struct{})
 	defer close(done)
-	scanner := bufio.NewScanner(in)
+	// Serialize reads and decisions so a stale poll cannot restore a handled item.
 	go func() {
-		defer close(lines)
-		for scanner.Scan() {
+		tick := time.NewTicker(2 * time.Second)
+		defer tick.Stop()
+		var action inboxAction
+		for {
+			var message string
+			if action.action != "" {
+				message = c.handleAction(token, action)
+			}
+			result, err := c.api(token, "inbox", nil)
 			select {
-			case lines <- scanner.Text():
 			case <-done:
 				return
+			default:
+			}
+			app.QueueUpdateDraw(func() {
+				ui.update(result.Items, err, action, message)
+			})
+			select {
+			case <-done:
+				return
+			case <-tick.C:
+				action = inboxAction{}
+			case action = <-actions:
 			}
 		}
 	}()
-	var previous []map[string]any
-	redraw := true
-	offline := false
-	for {
-		result, err := c.api(token, "inbox", nil)
-		if err != nil {
-			if !offline {
-				fmt.Fprintln(out, clearInbox+"MCP サーバーに再接続中 / q で終了")
-			}
-			offline = true
-		} else if redraw || offline || !reflect.DeepEqual(result.Items, previous) {
-			previous = result.Items
-			redraw, offline = false, false
-			fmt.Fprintln(out, clearInbox+"番号で詳細を開く / q で終了")
-			for i, row := range previous {
-				id := row["request_id"]
-				if id == "" {
-					id = row["run_id"]
-				}
-				fmt.Fprintln(out, i, safe(row["repo"]), safe(row["kind"]), safe(id))
-			}
-			if len(previous) == 0 {
-				fmt.Fprintln(out, "回答待ちの依頼はありません")
-			}
-		}
-		select {
-		case <-time.After(interval):
-			continue
-		case line, ok := <-lines:
-			if !ok || strings.TrimSpace(line) == "q" {
-				return nil
-			}
-			n, err := strconv.Atoi(strings.TrimSpace(line))
-			if offline || err != nil || n < 1 || n > len(previous) {
-				continue
-			}
-			c.details(token, previous[n-1], lines, out)
-			redraw = true
-		}
-	}
+	return app.Run()
 }
 
-func (c *client) details(token string, item map[string]any, lines <-chan string, out io.Writer) {
-	for _, key := range slices.Sorted(maps.Keys(item)) {
-		if value := item[key]; value != "" && value != float64(0) && value != nil {
-			fmt.Fprintln(out, safe(key), safe(value))
+func (c *client) handleAction(token string, a inboxAction) string {
+	if a.action == "open" {
+		if err := c.openPane(a.block); err != nil {
+			return "ペインを開けません · " + safe(err)
 		}
+		return "担当ペインを開きました"
 	}
-	kind, _ := item["kind"].(string)
-	block, _ := item["block"].(string)
-	options := map[string][]string{"question": {"answer"}, "review": {"approve", "revise"}, "permission": {"deny"}}[kind]
-	if block != "" {
-		options = append(options, "open")
-	}
-	if len(options) == 0 {
-		fmt.Fprint(out, "ペインが未登録です。Enter で戻る ")
-		<-lines
-		return
-	}
-	fmt.Fprint(out, strings.Join(options, " / "), " (Enter で戻る) > ")
-	action := strings.TrimSpace(<-lines)
-	if !slices.Contains(options, action) {
-		return
-	}
-	if action == "open" {
-		if err := c.openPane(block); err != nil {
-			fmt.Fprintf(out, "ペインを開けません (%s)。Enter で戻る ", safe(err))
-			<-lines
-		}
-		return
-	}
-	message := ""
-	if action == "answer" || action == "revise" {
-		fmt.Fprint(out, "回答または理由 > ")
-		message = <-lines
-		if strings.TrimSpace(message) == "" {
-			return
-		}
-	}
-	id, _ := item["request_id"].(string)
-	result, err := c.api(token, "decisions", fields{"request_id": id, "action": action, "message": message})
-	if err == nil {
-		err = notify(result)
-	}
+	result, err := c.api(token, "decisions", fields{
+		"request_id": a.id, "action": a.action, "message": a.message,
+	})
 	if err != nil {
-		fmt.Fprintf(out, "回答または通知の結果を確認してください (%s)。Enter で再読込 ", safe(err))
-		<-lines
+		return "送信結果を確認してください · " + safe(err)
 	}
+	if err := notify(result); err != nil {
+		return "回答は保存済みです。担当への通知に失敗しました"
+	}
+	return "送信しました"
 }
