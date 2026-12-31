@@ -114,7 +114,7 @@ func output(dir string, timeout time.Duration, name string, args ...string) (str
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "LC_ALL=C", "REX_MCP_TOKEN=")
+	cmd.Env = append(cmd.Environ(), "LC_ALL=C", "REX_MCP_TOKEN=", "GIT_TERMINAL_PROMPT=0")
 	b, err := cmd.Output()
 	if ctx.Err() != nil {
 		return "", fmt.Errorf("%s: %w", name, ctx.Err())

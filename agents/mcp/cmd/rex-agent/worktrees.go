@@ -186,6 +186,26 @@ func git(dir string, args ...string) (string, error) {
 	return output(dir, 8*time.Second, "git", args...)
 }
 
+func checkoutBase(dir, branch string, managed bool) (string, error) {
+	if !managed {
+		return git(dir, "rev-parse", "--verify", "HEAD")
+	}
+	// Fetch the remote's current HEAD without relying on a cached origin/HEAD
+	// or overwriting FETCH_HEAD used by an unrelated fetch in this checkout.
+	if _, err := git(dir, "remote", "get-url", "origin"); err != nil {
+		return "", errors.New("担当エージェントの起動には origin が必要です")
+	}
+	ref := "refs/rex/bases/" + branch
+	_, err := git(dir, "fetch", "--no-tags", "--no-recurse-submodules",
+		"--no-write-fetch-head", "--refmap=", "origin", "HEAD:"+ref)
+	if err != nil {
+		return "", fmt.Errorf("origin のデフォルトブランチを取得できません: %w", err)
+	}
+	head, err := git(dir, "rev-parse", "--verify", ref+"^{commit}")
+	_, cleanupErr := git(dir, "update-ref", "-d", ref)
+	return head, errors.Join(err, cleanupErr)
+}
+
 func repoRoot(dir string) (string, error) {
 	root, err := git(dir, "rev-parse", "--show-toplevel")
 	if err == nil {
@@ -234,10 +254,6 @@ func (c *client) create(state, project, agent, runID string) (string, error) {
 		}
 		return c.startSession(project, project, agent, "", "")
 	}
-	head, err := git(source, "rev-parse", "--verify", "HEAD")
-	if err != nil {
-		return "", err
-	}
 	list, err := git(source, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
 		return "", err
@@ -254,6 +270,10 @@ func (c *client) create(state, project, agent, runID string) (string, error) {
 	var nonce [16]byte
 	rand.Read(nonce[:])
 	branch := fmt.Sprintf("rex-%x", nonce)
+	head, err := checkoutBase(source, branch, runID != "")
+	if err != nil {
+		return "", err
+	}
 	cwd := filepath.Join(root, ".worktrees", branch, rel)
 	_, err = output(root, 20*time.Second, "git-wt", "--nocd", "--basedir", ".worktrees", branch, head)
 	var id string

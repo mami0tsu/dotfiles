@@ -45,6 +45,26 @@ func TestManagedSessionAndCleanup(t *testing.T) {
 	c := testClient(t)
 	mockRex(t, c)
 	root := testRepo(t, c)
+	remote := filepath.Join(c.home, "upstream")
+	_, err := git(root, "clone", "-q", root, remote)
+	must(t, err)
+	_, err = git(root, "remote", "add", "origin", remote)
+	must(t, err)
+	_, err = git(root, "fetch", "origin")
+	must(t, err)
+	_, err = git(root, "remote", "set-head", "origin", "main")
+	must(t, err)
+	// The default branch changes after the local origin/HEAD was set.
+	_, err = git(remote, "switch", "-c", "trunk")
+	must(t, err)
+	_, err = git(remote, "-c", "user.email=test@example.invalid", "-c", "user.name=Test", "commit", "--allow-empty", "-qm", "remote only")
+	must(t, err)
+	want, err := git(remote, "rev-parse", "HEAD")
+	must(t, err)
+	before, err := git(root, "rev-parse", "HEAD")
+	must(t, err)
+	fetchHead := filepath.Join(root, ".git", "FETCH_HEAD")
+	original := readFile(t, fetchHead)
 	id, err := c.create(c.state, root, "codex", testID)
 	must(t, err)
 	paths, err := recordPaths(c.state)
@@ -55,6 +75,15 @@ func TestManagedSessionAndCleanup(t *testing.T) {
 	path := paths[0]
 	branch := strings.TrimSuffix(filepath.Base(path), ".json")
 	dir := filepath.Join(root, ".worktrees", branch)
+	got, err := git(dir, "rev-parse", "HEAD")
+	must(t, err)
+	current, err := git(root, "rev-parse", "HEAD")
+	must(t, err)
+	refs, err := git(root, "for-each-ref", "refs/rex/bases")
+	must(t, err)
+	if got != want || before != current || readFile(t, fetchHead) != original || refs != "" {
+		t.Fatalf("worktree=%s want=%s local=%s refs=%s", got, want, current, refs)
+	}
 	// Simulate an existing record from the Python version, including a fractional timestamp.
 	writeFile(t, path, fmt.Sprintf(`{"session":"session:one","root":%q,"managed":true,"closed_at":123.456}`, root))
 	t.Setenv("SESSIONS", `{"sessions":[{"session_id":"session:one"}]}`)
@@ -114,6 +143,14 @@ func TestManualSession(t *testing.T) {
 		t.Fatal("broken checkout")
 	}
 	root := testRepo(t, c)
+	if _, err = c.create(c.state, root, "codex", testID); err == nil {
+		t.Fatal("managed task without origin")
+	}
+	_, err = git(root, "remote", "add", "origin", filepath.Join(c.home, "missing"))
+	must(t, err)
+	if _, err = c.create(c.state, root, "codex", testID); err == nil {
+		t.Fatal("managed task fell back to local HEAD after fetch failed")
+	}
 	_, err = c.create(c.state, root, "codex", "")
 	must(t, err)
 	log := readFile(t, filepath.Join(c.home, "log"))
