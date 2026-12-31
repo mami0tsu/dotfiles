@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 type Mode = "changed" | "all" | "check";
 
 const pluginFile = "nix/home-manager/nixvim/legacy-plugins.nix";
-const releasePackages = new Set(["apm", "ax", "claude-code", "codex", "gh-aw", "gh-stack", "git-wt", "rexiew", "roots"]);
+const releasePackages = new Set(["apm", "ax", "claude-code", "codex", "gh-aw", "gh-stack", "git-wt", "mddog", "rexiew", "roots"]);
 const multiPlatformReleasePackages = new Set(["arbitre", "gh-actions-lock"]);
 const hashLine = /^([\t ]*)hash[\t ]*=[\t ]*"([^"\r\n]+)";[\t ]*$/gm;
 

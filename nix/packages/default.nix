@@ -24,6 +24,7 @@ in
   gh-stack = callPackage ./gh-stack.nix { inherit mkGithubReleaseBinary; };
   git-wt = callPackage ./git-wt.nix { inherit mkGithubReleaseArchive; };
   knap = callPackage ./knap.nix { inherit nodejs; };
+  mddog = callPackage ./mddog.nix { inherit mkGithubReleaseArchive; };
   rexiew = callPackage ./rexiew.nix { inherit mkGithubReleaseArchive; };
   roots = callPackage ./roots.nix { inherit mkGithubReleaseArchive; };
   textlint = callPackage ./textlint.nix { inherit nodejs; };
