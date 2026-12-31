@@ -115,8 +115,23 @@ Go のビルド用ステージで `CGO_ENABLED=0` を指定し、Linux 向けに
 
 Compose で名前付きボリュームを `/data` にマウントする。
 空のボリュームには Docker がイメージから実行ユーザー所有の `db` ディレクトリをコピーする。
-サーバーは `/data/db/tasks.sqlite` を開き、`PRAGMA user_version` が `0` なら[スキーマ](../../agents/mcp/internal/tasks/schema.sql)を作成する。
-バージョン `1` はそのまま使い、未対応のバージョンや初期化エラーを検出したら起動を中止する。[^storage]
+サーバーは `/data/db/tasks.sqlite` を開き、`PRAGMA user_version` に応じて[移行用の SQL](../../agents/mcp/internal/tasks/migrations/)を順に実行する。
+新規作成時はバージョン1から順に適用し、既存のバージョン1にはバージョン2への移行だけを適用する。[^storage]
+
+[バージョン2への移行](../../agents/mcp/internal/tasks/migrations/002_task_status.sql)では `tasks.status` を次のように変換する。
+質問やレビューの下書き、回答待ちの依頼、提出済みの差分、通知は引き継ぐ。
+
+| バージョン1 | バージョン2 |
+| - | - |
+| `assigned` | `assigned` |
+| `working`、`draft` | `started` |
+| `waiting` | `blocked` |
+| `attention` | `interrupted` |
+| `done` | `completed` |
+
+移行は1つのトランザクションで実行する。
+未知の状態があれば変更をロールバックし、起動を中止する。
+未対応のスキーマバージョンも起動時に拒否する。
 
 コンテナ内では `:8080` で待ち受け、Compose で `127.0.0.1:8787:8080` に限定して公開する。
 OrbStack の LAN 公開を無効にする。
@@ -220,55 +235,47 @@ SQLite はテーブル名の単数形と複数形を規定していない。
 
 ## タスクの状態遷移
 
+[`tasks.status`](../../agents/mcp/internal/tasks/tools.go) はタスクの状態を表す。
+`blocked` では回答や判断を待つ相手が決まっている。
+`interrupted` では回答待ちの依頼がないため、担当エージェントの状況を確認する。
+
+| `tasks.status` | 意味 | この状態になる条件 |
+| - | - | - |
+| `assigned` | 割り当て済み | `assign` でタスクを登録した。ペインの仮登録だけではこの状態が続く |
+| `started` | 開始済み | 担当エージェントの会話を登録した。質問への回答後や差し戻し後もこの状態に戻る |
+| `blocked` | 回答待ち | 質問またはレビュー依頼が確定し、オーケストレーターか人間の判断を待っている |
+| `interrupted` | 中断 | 担当エージェントが質問も提出もないまま応答を終えた |
+| `completed` | 完了 | 人間が Inbox で成果物を承認した |
+
 ```mermaid
 stateDiagram-v2
     [*] --> assigned : assign
-    assigned --> working : SessionStart
-    working --> draft : ask または submit
-    working --> attention : 依頼なしで Stop
-    attention --> draft : ask または submit
-    draft --> waiting : Stop
-    waiting --> working : answer または revise
-    waiting --> done : Inbox で approve
-    done --> [*]
+    assigned --> started : SessionStart
+    started --> blocked : 下書きありで Stop
+    started --> interrupted : 下書きなしで Stop
+    interrupted --> started : ask または submit
+    blocked --> started : answer または revise
+    blocked --> completed : Inbox で approve
+    completed --> [*]
 ```
 
-図は [`tasks.status`](../../agents/mcp/internal/tasks/tools.go) の遷移を示す。
-`assign` の確定時に、担当エージェントが最初の `receive` で指示を取得できるようにイベントを作る。
-ペインの仮登録だけでは `assigned` が続き、`SessionStart` で会話が登録されると `working` に進む。
+### 質問とレビューの進み方
 
-質問とレビューの進み具合は `requests.state` で管理する。
-1回の実行で回答を待てる質問またはレビューは、合わせて1件に限る。
+`ask` または `submit` を受け付けると、サーバーは質問や提出を下書きとして保存する。
+`draft` は `requests.state` だけに記録する。
+タスクが `interrupted` なら `started` に戻す。
+1回の実行で同時に扱える質問またはレビューは合わせて1件である。
 
-| 操作 | タスクの状態 | 依頼の状態 |
+| 操作 | `tasks.status` | `requests.state` |
 | - | - | - |
-| 担当エージェントが `ask` または `submit` を呼ぶ | `draft` | `draft` |
-| 担当エージェントの `Stop` が届く | `waiting` | `review` |
-| オーケストレーターが `escalate` を選ぶ | `waiting` | `human` |
-| 質問に答えるか成果物を差し戻す | `working` | `answer` または `revise` |
-| 人間が成果物を承認する | `done` | `approve` |
+| 担当エージェントが `ask` または `submit` を呼ぶ | `started` | `draft` |
+| 下書きがある状態で `Stop` が届く | `blocked` | `review` |
+| オーケストレーターが `escalate` を選ぶ | `blocked` | `human` |
+| 質問に答えるか成果物を差し戻す | `started` | `answer` または `revise` |
+| 人間が成果物を承認する | `completed` | `approve` |
 
-### タスクを主語にした状態名の案
-
-`tasks.status` には `The task is …` の空欄に入る単語を使う。
-以下は設計案で、現在の保存値は上の図のとおりである。
-
-| 提案する `tasks.status` | タスクの状態 | 現行の `tasks.status` |
-| - | - | - |
-| `assigned` | 担当エージェントに割り当てられ、会話の登録を待っている | `assigned` |
-| `active` | 作業が進行中である。回答や差し戻しを受けて再開した場合も含む | `working` または `draft` |
-| `blocked` | 質問への回答か成果物の判断が届くまで先に進めない | `waiting` |
-| `stalled` | 質問も提出もないまま担当エージェントの応答が終わり、作業が止まっている | `attention` |
-| `completed` | 人間が成果物を承認し、作業が完了している | `done` |
-
-下書きの対象は質問や提出内容なので、`draft` は `requests.state` にだけ残す。
-`ask` または `submit` で下書きを保存した時点ではタスクを `active` とし、`Stop` で依頼が確定した時点で `blocked` に移す。
-これで応答の終了待ちも区別できる。
-
-`blocked` では回答や判断を待つ相手が決まっている。
 `requests.state` が `review` ならオーケストレーター、`human` なら人間が判断する。
-`stalled` では回答待ちの依頼がないため、担当エージェントの作業状況を確認する。
-Inbox の `attention` は起動の遅れも知らせる表示名として残す。
+`blocked` または `completed` のタスクに再び `Stop` が届いても、状態は変わらない。
 
 ## 待機中の会話への通知
 
@@ -310,8 +317,11 @@ Claude Code では受信側の `Stop` に `asyncRewake` を設定する。
 人間が番号で依頼を選ぶと、その依頼 ID を固定して詳細を表示する。
 仕様の質問には `answer` で回答し、提出には `approve` または `revise` を返す。
 担当エージェントの起動処理は CLI の起動前にペイン ID を仮登録する。
-起動権が未取得の間と、取得から10秒を過ぎても `assigned` のままの場合は、Inbox に `attention` と表示する。
-この表示だけでは DB の `tasks.status` は変わらない。
+
+`attention` は Inbox で状況の確認を促す項目の種類である。
+起動権が未取得の間と、取得から10秒を過ぎても会話が未登録の場合は、タスクを `assigned` のまま表示する。
+作業中の応答が下書きのない状態で終了すると、タスクは `interrupted` になる。
+どちらの場合も一覧には `attention` と表示し、詳細の `body` でタスクの状態を区別する。
 
 ペインを登録済みの依頼では `open` で担当エージェントのタブに移動できる。
 画面の切り替えには `home` を表示する Rex クライアントが1つだけ接続し、Remote Control が有効になっている必要がある。
@@ -330,6 +340,7 @@ Claude Code では受信側の `Stop` に `asyncRewake` を設定する。
 | - | - |
 | [Mac 側のテスト](../../agents/mcp/cmd/rex-agent/) | Rex の呼び出しを代替し、セッション再利用、フック、Inbox を検証する。Git と `git-wt` は一時リポジトリで動かす |
 | [API のテスト](../../agents/mcp/internal/api/api_test.go)と[保存処理のテスト](../../agents/mcp/internal/tasks/store_test.go) | 依頼、質問、再提出、承認の流れと、起動権の重複取得や権限外の操作の拒否を確認する |
+| [タスクの状態と移行のテスト](../../agents/mcp/internal/tasks/status_test.go) | 5状態の遷移、下書きの引き継ぎ、回答の再開、未知の状態に対するロールバックを確認する |
 | Home Manager と Docker Compose | Nix でビルドした `rex-agent` のフックと Inbox API の認証をコンテナの再起動前後に確認した |
 
 実際の Codex と Claude Code を組み合わせた依頼から承認までの通し検証は残っている。

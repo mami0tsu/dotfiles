@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="460" viewBox="0 0 1060 460" role="img" aria-labelledby="title desc">
+  <title id="title">Rex の home セッション</title>
+  <desc id="desc">左はオーケストレーターとの対話、右は Inbox。2 番のレビューを開いて承認か差し戻しを選ぶ場面。</desc>
+  <style>
+    text { font: 18px "SFMono-Regular", Consolas, "Liberation Mono", "Hiragino Sans", "Noto Sans CJK JP", monospace; fill: #e6edf5 }
+    .title { font-weight: bold; font-size: 19px }
+    .sub { font-size: 16px; fill: #acbbcf }
+    .muted { fill: #acbbcf }
+    .mint { fill: #70e0c1 }
+    .amber { fill: #ffc578 }
+    .blue { fill: #91c4ff }
+    .line { stroke: #394558; stroke-width: 1 }
+  </style>
+  <rect x="1" y="1" width="1058" height="458" rx="15" fill="#121923" stroke="#394558" stroke-width="2"/>
+  <path d="M16 2H1044Q1058 2 1058 16V46H2V16Q2 2 16 2" fill="#242e3e"/>
+  <circle cx="25" cy="24" r="6.5" fill="#fa7971"/>
+  <circle cx="47" cy="24" r="6.5" fill="#ffc464"/>
+  <circle cx="69" cy="24" r="6.5" fill="#73d697"/>
+  <text x="530" y="30" text-anchor="middle" class="title">home</text>
+  <text x="1034" y="30" text-anchor="end" class="sub">Rex</text>
+  <path d="M2 46H1058M2 101H1058M508 46V458" class="line"/>
+  <g transform="translate(26 0)">
+    <path d="M1 67L9 74L1 81M14 81H23" fill="none" stroke="#70e0c1" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="39" y="81" class="title">オーケストレーター</text>
+    <rect y="125" width="455" height="54" rx="6" fill="#1e2c3d"/>
+    <text x="14" y="159" class="mint">❯</text>
+    <text x="39" y="159">各リポジトリの作業を進めてください。</text>
+    <circle cx="9" cy="215" r="5" fill="#70e0c1"/>
+    <text x="30" y="222">リポジトリごとに作業を依頼しました。</text>
+    <text x="30" y="250">次の 2 件を Inbox で確認してください。</text>
+    <text x="30" y="302" class="blue">repo-a</text>
+    <text x="132" y="302">仕様についての質問</text>
+    <text x="30" y="334" class="amber">repo-b</text>
+    <text x="132" y="334">成果物のレビュー</text>
+    <path d="M0 383H455" class="line"/>
+    <text x="9" y="423" class="mint">❯</text>
+    <text x="38" y="423" class="muted">指示を入力</text>
+  </g>
+  <g transform="translate(534 0)">
+    <path d="M1 77L6 65H20L25 77V84H1ZM1 76H8L10 79H16L18 76H25" fill="none" stroke="#70e0c1" stroke-width="2" stroke-linejoin="round"/>
+    <text x="39" y="81" class="title">Inbox</text>
+    <text x="500" y="80" text-anchor="end" class="sub">番号で詳細を開く / q で終了</text>
+    <text x="12" y="148">1</text>
+    <text x="55" y="148">repo-a</text>
+    <text x="164" y="148" class="blue">question</text>
+    <text x="323" y="148" class="muted">04b7a5e1…</text>
+    <rect y="164" width="500" height="40" rx="5" fill="#293441"/>
+    <rect y="164" width="3" height="40" rx="1.5" fill="#ffc578"/>
+    <text x="12" y="190">2</text>
+    <text x="55" y="190">repo-b</text>
+    <text x="164" y="190" class="amber">review</text>
+    <text x="323" y="190" class="muted">5ea940bc…</text>
+    <text x="12" y="239" class="amber">❯ 2</text>
+    <text x="12" y="273" class="muted">checks</text>
+    <text x="144" y="273">テスト成功</text>
+    <text x="12" y="304" class="muted">criteria</text>
+    <text x="144" y="304">受け入れ条件 …</text>
+    <text x="12" y="335" class="muted">diff</text>
+    <text x="144" y="335">変更差分 …</text>
+    <text x="12" y="366" class="muted">kind</text>
+    <text x="144" y="366">review</text>
+    <path d="M0 383H500" class="line"/>
+    <text x="12" y="423"><tspan class="mint">approve</tspan> / <tspan class="amber">revise</tspan> / <tspan class="blue">open</tspan> (Enter で戻る) &gt; <tspan class="mint">▌</tspan></text>
+  </g>
+</svg>
