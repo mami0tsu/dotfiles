@@ -1,0 +1,5 @@
+*
+!cmd/server
+!internal
+!go.mod
+!go.sum

@@ -14,6 +14,11 @@ rex.bind("ctrl+t>shift+,", "client.config.reload")
 -- session は一つの作業に関わるタブをまとめる。
 rex.bind("cmd+n", "new_session")
 rex.bind("ctrl+t>j", "new_session")
+-- 管理用セッションが起動済みなら同じセッションに戻る。
+rex.bind("ctrl+t>a", "new_session", {
+  project = os.getenv("HOME") .. "/.local/share/rex/agent-home",
+  run_id = "home",
+})
 rex.bind("ctrl+t>k", "find_session")
 rex.bind("ctrl+t>i", "show_session_activity")
 rex.bind("ctrl+t>u", "session.undo_close")

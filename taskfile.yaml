@@ -3,6 +3,9 @@ version: '3'
 includes:
   agent-plugins: ./taskfiles/agent-plugins.yaml
   agent-skills: ./taskfiles/agent-skills.yaml
+  mcp:
+    taskfile: ./taskfiles/mcp.yaml
+    dir: ./agents/mcp
   nix: ./taskfiles/nix.yaml
 
 env:
@@ -42,6 +45,9 @@ tasks:
       - task --dry agent-skills:deploy
       - task --dry agent-skills:lock
       - task --dry agent-skills:update
+      - task --dry mcp:up
+      - task --dry mcp:down
+      - task --dry mcp:home -- claude
       - task --dry nix:clean
       - task --dry nix:deploy
       # internal task は Task から直接実行できません。

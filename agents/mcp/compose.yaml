@@ -1,0 +1,17 @@
+name: rex-agents
+services:
+  mcp:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8080"
+    environment:
+      LISTEN: ":8080"
+      HOME_HASH: ${HOME_HASH:?start with task mcp:up}
+      INBOX_HASH: ${INBOX_HASH:?missing inbox hash}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - data:/data
+volumes:
+  data:
