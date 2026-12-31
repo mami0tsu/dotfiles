@@ -57,11 +57,11 @@ func answer(tx *Tx, actor, id, action, message string) (Result, error) {
 	if kind == "permission" {
 		return Result{}, nil
 	}
-	status, to := "working", run
+	status, to := "started", run
 	if action == "approve" {
-		status, to = "done", Home
+		status, to = "completed", Home
 	}
-	if err := one(tx.Exec("UPDATE tasks SET status=? WHERE run=? AND status='waiting'", status, run)); err != nil {
+	if err := one(tx.Exec("UPDATE tasks SET status=? WHERE run=? AND status='blocked'", status, run)); err != nil {
 		return nil, err
 	}
 	var task, sub string
@@ -80,7 +80,7 @@ func (s *Store) List(ctx context.Context, actor string) (Result, error) {
  FROM requests r JOIN runs u ON u.id=r.run LEFT JOIN tasks t ON t.run=u.id LEFT JOIN submissions s ON r.submission=s.id
  WHERE r.state='human' AND (r.deadline IS NULL OR r.deadline>?)
  UNION ALL SELECT '','attention',t.status,'',0,'','','',t.repo,t.criteria,coalesce(u.block,''),u.id FROM tasks t JOIN runs u ON t.run=u.id
- WHERE t.status='attention' OR (t.status='assigned' AND (u.claimed_at IS NULL OR u.claimed_at<unixepoch()-10))`, time.Now().UnixMilli())
+ WHERE t.status='interrupted' OR (t.status='assigned' AND (u.claimed_at IS NULL OR u.claimed_at<unixepoch()-10))`, time.Now().UnixMilli())
 	if err != nil {
 		return nil, err
 	}

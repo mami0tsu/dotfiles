@@ -18,8 +18,11 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-//go:embed schema.sql
-var schema string
+//go:embed migrations/001_initial.sql
+var migrateV1 string
+
+//go:embed migrations/002_task_status.sql
+var migrateV2 string
 
 var (
 	Invalid   = errors.New("invalid input")
@@ -51,14 +54,14 @@ func Open(path string) (*Store, error) {
 		if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 			return nil, err
 		}
-		switch version {
-		case 0:
-			if _, err := tx.Exec(schema); err != nil {
-				return nil, err
-			}
-		case 1:
-		default:
+		migrations := []string{migrateV1, migrateV2}
+		if version < 0 || version > len(migrations) {
 			return nil, fmt.Errorf("unsupported database version %d", version)
+		}
+		for ; version < len(migrations); version++ {
+			if _, err := tx.Exec(migrations[version]); err != nil {
+				return nil, fmt.Errorf("migrate database to version %d: %w", version+1, err)
+			}
 		}
 		_, err := tx.Exec("UPDATE requests SET state='expired' WHERE kind='permission' AND state='human'")
 		return nil, err
@@ -230,7 +233,7 @@ func (s *Store) Register(ctx context.Context, actor string, in Session) (Result,
 		if err != nil {
 			return nil, err
 		}
-		_, err = tx.Exec("UPDATE tasks SET status='working' WHERE run=? AND status='assigned'", actor)
+		_, err = tx.Exec("UPDATE tasks SET status='started' WHERE run=? AND status='assigned'", actor)
 		return nil, err
 	})
 	if err != nil {

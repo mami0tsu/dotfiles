@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io/fs"
 	"strings"
@@ -90,7 +91,9 @@ func (s *Store) draft(ctx context.Context, actor, op, kind, body string, sub *Su
 		return nil, Forbidden
 	}
 	return s.once(ctx, actor, op, kind, []any{body, sub}, func(tx *Tx) (Result, error) {
-		if err := one(tx.Exec("UPDATE tasks SET status='draft' WHERE run=? AND status IN ('working','attention')", actor)); err != nil {
+		if err := one(tx.Exec(`UPDATE tasks SET status='started'
+ WHERE run=? AND status IN ('started','interrupted')
+ AND NOT EXISTS (SELECT 1 FROM requests WHERE run=tasks.run AND state='draft')`, actor)); err != nil {
 			return nil, err
 		}
 		id := uuid.NewString()
@@ -128,25 +131,22 @@ func (s *Store) Stop(ctx context.Context, actor string, in Stop) (Result, error)
 		if actor == Home {
 			return Result{}, nil
 		}
-		var status string
-		if err := tx.QueryRow("SELECT status FROM tasks WHERE run=?", actor).Scan(&status); err != nil {
-			return nil, err
-		}
-		if status != "draft" {
-			_, err := tx.Exec("UPDATE tasks SET status='attention' WHERE run=? AND status='working'", actor)
-			return Result{}, err
-		}
 		var id, kind, body, sub, diff, checks, task, repo, criteria string
 		err := tx.QueryRow(`SELECT r.id,r.kind,r.body,coalesce(s.id,''),coalesce(s.diff,''),coalesce(s.checks,''),t.id,t.repo,t.criteria
  FROM requests r JOIN tasks t ON t.run=r.run LEFT JOIN submissions s ON r.submission=s.id
  WHERE r.run=? AND r.state='draft'`, actor).Scan(&id, &kind, &body, &sub, &diff, &checks, &task, &repo, &criteria)
+		if err == sql.ErrNoRows {
+			// A later Stop must not interrupt a blocked or completed task.
+			_, err := tx.Exec("UPDATE tasks SET status='interrupted' WHERE run=? AND status='started'", actor)
+			return Result{}, err
+		}
 		if err != nil {
 			return nil, err
 		}
 		if _, err = tx.Exec("UPDATE requests SET state='review' WHERE id=?", id); err != nil {
 			return nil, err
 		}
-		if _, err = tx.Exec("UPDATE tasks SET status='waiting' WHERE run=?", actor); err != nil {
+		if err = one(tx.Exec("UPDATE tasks SET status='blocked' WHERE run=? AND status='started'", actor)); err != nil {
 			return nil, err
 		}
 		return emit(tx, Home, kind, id, Result{"task_id": task, "repo": repo, "criteria": criteria, "body": body, "submission_id": sub, "diff": diff, "checks": checks})
