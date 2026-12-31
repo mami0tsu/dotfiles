@@ -7,33 +7,21 @@ Rex の操作と CLI への通知は Mac 側で行う。
 ## 起動と停止
 
 OrbStack を起動し、[Home Manager の Rex 設定](../../nix/home-manager/rex.nix)を反映する。
-Home Manager が Go コマンド `rex-agent` と Rex の Lua 設定を配布する。
-`rex-agent` のソースを更新した場合も Home Manager の設定を反映し直す。
-[Taskfile](../../taskfiles/mcp.yaml) はインストール済みの `rex-agent` を使う。
+Home Manager は `rex-agent` と Lua の設定を配布する。
+コマンドのソースを変更したときも設定を反映し直す。
 
-リポジトリの事前登録は不要である。
-サーバーを起動してから `ghq` に追加したリポジトリも依頼先に選べる。
+サーバーの起動と停止、ターミナルからの `home` の起動方法は [Taskfile](../../taskfiles/mcp.yaml) に定義している。
+Rex から操作する場合は[キーバインド](../../rex/keybindings.lua)を参照する。
+リポジトリは作業を依頼するときに選ぶ。
+サーバーを起動してから `ghq` に追加したリポジトリも選択できる。
 
-dotfiles のルートでサーバーを起動し、オーケストレーターと Inbox の認証を確認する。
+`home` の新規作成時にオーケストレーターとして Codex か Claude Code を選ぶ。
+管理対象の `home` が既に開いていれば、そのセッションを再利用する。
+切り替えるときは作業を終え、`home` を閉じてから選び直す。
+初回にフォルダやフックの信頼確認を求められたら、対象のリポジトリと[フックの処理](../../agents/mcp/cmd/rex-agent/hooks.go)を確認して判断する。
 
-```sh
-task mcp:up
-rex-agent check
-```
-
-Rex で `Ctrl+T` に続けて `A` を押し、オーケストレーターに Codex か Claude Code を選ぶ。
-ターミナルからは `task mcp:home -- codex` または `task mcp:home -- claude` で指定できる。
-`task mcp:home` で CLI を省略すると Codex を選ぶ。
-
-どちらの方法でも管理対象の `home` が開いていれば、そのセッションを再利用する。
-キー操作ではセッションを表示し、ターミナルからの起動では表示を切り替えずにセッション ID を返す。
-CLI を切り替えるには、作業を終えて `home` セッションを閉じてから選び直す。
-初回にフォルダやフックの信頼確認を求められたら、対象のリポジトリと [フックの処理](../../agents/mcp/cmd/rex-agent/hooks.go)を確認して判断する。
-
-`task mcp:down`（別名 `task mcp:stop`）でサーバーを停止しても、名前付きボリュームと `~/.local/state/rex-agents` の認証情報は残る。
-次回は `task mcp:up`（別名 `task mcp:start`）で起動できる。
-開いたままの Inbox は自動で再接続する。
-Inbox だけを終了するには `q` を押す。
+サーバーを停止しても名前付きボリュームと Mac の認証情報は残る。
+開いたままの Inbox はサーバーの再起動後に再接続する。
 
 ## 技術スタックと依存関係
 
@@ -75,7 +63,7 @@ Mac 側に連携用の常駐サービスは置かない。
 | 呼び出し元 | `rex-agent` の引数 | 処理 |
 | - | - | - |
 | Taskfile | `up`、`down` | 認証情報を準備して Docker Compose で起動する。停止時はデータを残す |
-| `task mcp:home` | `home [CLI]` | `rex do new_session` に管理用のパスと CLI の種類を渡す |
+| Taskfile | `home [CLI]` | `rex do new_session` に管理用のパスと CLI の種類を渡す |
 | ターミナル | `check` | オーケストレーターと Inbox の認証を確認する |
 | Rex の Lua | `worktrees <保存先> find-home`、`worktrees <保存先> create` | 管理セッションを検索し、必要に応じてセッションやタブを作成する |
 | Rex のペイン | `codex <実行 ID>`、`claude <実行 ID>` | 実行 ID に対応するトークンを読み、MCP とフックの設定を付けて標準 CLI を起動する |
@@ -100,10 +88,15 @@ SDK の `NewStreamableHTTPHandler` に `Stateless: true` を指定する。
 | `$XDG_STATE_HOME/rex/worktrees/home.json` | 表示名が変わっても `home` を再利用するためのセッション ID |
 | `$XDG_STATE_HOME/rex/worktrees/rex-*.json` | リポジトリのルート、セッション ID、管理対象かどうか、セッションの消失を検知した時刻 |
 
-担当の起動時に `git-wt` で新しいブランチと worktree を作る。
-起点は依頼先の `HEAD`、作成先はメインの作業ツリーの `.worktrees/` である。
+担当エージェントの起動時に `origin` が公開する `HEAD` を毎回取得する。
+この時点のデフォルトブランチの先端から `git-wt` でブランチと worktree を作る。
+ローカルの `origin/HEAD` が古くても、リモート側のブランチ変更に追従できる。
+`origin` が未設定の場合や取得に失敗した場合は起動を中止する。[^fetch]
+
+手動で開く場合は選択した作業ツリーのローカルの `HEAD` を起点にする。
+いずれも作成先はメインの作業ツリーの `.worktrees/` である。
 メインの作業ツリーが同じで、管理対象のセッションが開いていれば、そこにタブを追加する。
-手動で開いたセッションは担当用に再利用しない。
+手動で開いたセッションは担当エージェント用に再利用しない。
 
 タスクの完了やタブの終了だけでは worktree を削除しない。
 同じセッションで別のタスクが続いていれば、完了したタスクの worktree も残る。
@@ -134,22 +127,33 @@ OrbStack の LAN 公開を無効にする。
 
 ## 実行の識別と認証
 
-`task mcp:up` は `~/.local/state/rex-agents/` に `home` と `inbox` のトークンを作成し、次回から同じファイルを使う。
-コンテナにはそれぞれの SHA-256 ハッシュを `HOME_HASH` と `INBOX_HASH` で渡す。
-Mac 側で `home` を新たに開くときは両方の接続を確認し、オーケストレーターと Inbox はそれぞれのトークンを読み込む。
+標準 CLI とフックが同じ実行の権限で接続できるように、両者で Bearer トークンを共有する。
+サーバーはトークンから呼び出し元を特定し、操作ごとに権限を検査する。
+オーケストレーターは作業を割り当てられるが、成果物を承認できない。
+担当エージェントは自分宛てのイベントだけを取得できる。
+Inbox 用のトークンで呼び出せるのは、一覧の取得と回答の登録だけである。
 
-サーバーは各リクエストの Bearer トークンを照合し、役割と参照できる実行 ID を決める。
-ツールの引数で役割は選べない。
+1人で使う Mac を前提に、認可サーバーの運用を省ける独自の認証方式を採用した。
+この方式ではトークンに有効期限がなく、ローカルの HTTP 通信に TLS も使っていない。
+トークンを入手したプロセスはそのトークンの権限で操作できる。
+別のマシンや複数の利用者に公開する場合は、MCP の認可仕様に沿った OAuth と TLS を導入し、人間の承認操作をエージェントから分離する必要がある。[^auth][^bearer]
+
+### トークンの受け渡し
+
+サーバーの起動処理は `~/.local/state/rex-agents/` に `home` と `inbox` のトークンを作成し、次回から同じファイルを使う。
+コンテナにはそれぞれの SHA-256 ハッシュを `HOME_HASH` と `INBOX_HASH` で渡す。
+コンテナの設定にトークン本体を残さずに、受信したトークンのハッシュと照合できる。
+Mac 側で `home` を新たに開くときは両方の接続を確認し、オーケストレーターと Inbox はそれぞれのトークンを読み込む。
 
 オーケストレーターは `ghq list --vcs git` の出力にある相対パス全体をリポジトリ ID に使う。
 `PreToolUse` は Mac 上で `ghq root --all` と `ghq list --vcs git --full-path` を照合する。
 該当する Git リポジトリが1つに決まらない場合や、シンボリックリンクを経由する場合は依頼を拒否する。
 `PostToolUse` は操作 ID で `assign` の確定結果を照会する。
 結果に含まれる相対パスを `ghq` で再確認し、実行 ID を使って起動権を取得する。
-サーバーは初回だけ担当用のトークンを発行し、ハッシュを実行 ID にひも付ける。
+サーバーは初回だけ担当エージェント用のトークンを発行し、ハッシュを実行 ID にひも付ける。
 フックは `~/.local/state/rex-agents/<run_id>` に権限 `0600` でトークンを一時保存する。
 `rex do new_session` に照合した絶対パス、CLI の種類、実行 ID を渡す。
-担当の起動処理は一時ファイルを読み、ペインの仮登録が成功したらファイルを削除する。
+担当エージェントの起動処理は一時ファイルを読み、ペインの仮登録が成功したらファイルを削除する。
 環境変数 `REX_MCP_TOKEN` で標準 CLI の MCP 接続とフックにトークンを渡す。
 Rex の起動コマンドが失敗したら一時ファイルを削除する。
 同じ実行 ID で起動権を再取得できない。
@@ -161,19 +165,29 @@ Rex の起動コマンドが失敗したら一時ファイルを削除する。
 
 ## MCP ツールと HTTP API
 
+`/mcp` は MCP の通信先で、`assign` や `resolve` はツール名である。
+`/v1` は Mac 側の連携コマンドが呼ぶ HTTP API である。
+リソースを作成または取得する操作には名詞を使い、標準の操作で表しにくい処理に限って個別の操作名を使う。[^api][^method]
+
+現行の `/v1/launch` は起動権の取得、`/v1/stop` は応答終了の報告を表す。
+どちらも操作名を使っており、後者はサーバーの停止と紛らわしい。
+リソース名にそろえる場合は `POST /v1/launch-claims` と `POST /v1/turn-completions` が候補になる。
+操作結果の照会も操作 ID をパスで指定する `GET /v1/operations/{operation_id}` にまとめられる。
+以下の表には[実装済みのパス](../../agents/mcp/internal/api/api.go)を示す。
+
 | MCP ツール | 呼び出せる役割 | 入力と結果 |
 | - | - | - |
 | `assign` | オーケストレーター | ghq の相対パス、CLI、指示、受け入れ条件を登録し、タスク ID、実行 ID、相対パス、CLI を返す |
-| `ask` | 担当 | 質問を保存し、依頼 ID を返す |
-| `submit` | 担当 | 差分と検証結果を保存し、提出 ID とレビューの依頼 ID を返す |
+| `ask` | 担当エージェント | 質問を保存し、依頼 ID を返す |
+| `submit` | 担当エージェント | 差分と検証結果を保存し、提出 ID とレビューの依頼 ID を返す |
 | `receive` | 両者 | 自分宛ての未処理イベントを取得する。イベント ID で絞り込める |
-| `resolve` | 両者 | イベント ID と処理結果を受け取る。オーケストレーターは回答、差し戻し、人間への依頼を選べる。担当は受領だけを記録できる |
+| `resolve` | 両者 | イベント ID と処理結果を受け取る。オーケストレーターは回答、差し戻し、人間への依頼を選べる。担当エージェントは受領だけを記録できる |
 
 | HTTP API | 呼び出し元 | 処理 |
 | - | - | - |
 | `GET /v1/result` | `PostToolUse` | ツール名と操作 ID で自分の `assign` または `resolve` の確定結果を照会する |
 | `POST /v1/launch` | `PostToolUse` | オーケストレーターに実行 ID ごとに一度だけ起動権を渡す |
-| `POST /v1/sessions` | 起動処理と `SessionStart` | 担当のペインを仮登録する。会話 ID の登録時には未処理のイベント ID を返す |
+| `POST /v1/sessions` | 起動処理と `SessionStart` | 担当エージェントのペインを仮登録する。会話 ID の登録時には未処理のイベント ID を返す |
 | `POST /v1/stop` | `Stop` | トークンに対応する会話 ID を照合する。保留中の依頼があれば確定し、通知先とイベント ID を返す |
 | `GET /v1/events` | 入力時のフック、Claude Code の待機処理 | 自分宛ての未処理 ID を返す。待ち時間に上限を設ける |
 | `POST /v1/permissions` | 検証用（CLI からの呼び出しなし） | 拒否または期限切れを待つ。許可は返さない |
@@ -187,10 +201,13 @@ HTTP では認証失敗に `401`、権限不足に `403`、競合に `409` を�
 
 ## SQLite のデータと更新条件
 
+SQLite はテーブル名の単数形と複数形を規定していない。
+このスキーマでは各テーブルを同じ種類のレコードの集合として扱い、複数形に統一する。[^table]
+
 | テーブル | 保存する内容 | 更新条件 |
 | - | - | - |
 | `tasks` | リポジトリ、指示、受け入れ条件、現在の実行 ID | 最新の提出に対する人間の承認で完了する |
-| `runs` | CLI、会話 ID、ペイン ID、起動権の取得時刻、担当用トークンのハッシュ | 担当の起動権は実行 ID ごとに1回だけ取得できる |
+| `runs` | CLI、会話 ID、ペイン ID、起動権の取得時刻、担当エージェント用トークンのハッシュ | 担当エージェントの起動権は実行 ID ごとに1回だけ取得できる |
 | `requests` | 質問、レビュー、実行許可の内容と状態、回答者、回答、期限 | 未回答の有効な依頼に一度だけ回答できる |
 | `submissions` | 実行 ID、差分、検証結果 | 差し戻し後の再提出には新しい提出 ID と依頼 ID を割り当てる |
 | `events` | 宛先の実行 ID、種別、対象 ID、処理日時 | 宛先と種別と対象 ID の組を一意にする |
@@ -217,7 +234,7 @@ stateDiagram-v2
 ```
 
 図は [`tasks.status`](../../agents/mcp/internal/tasks/tools.go) の遷移を示す。
-`assign` の確定時に、担当が最初の `receive` で指示を取得できるようにイベントを作る。
+`assign` の確定時に、担当エージェントが最初の `receive` で指示を取得できるようにイベントを作る。
 ペインの仮登録だけでは `assigned` が続き、`SessionStart` で会話が登録されると `working` に進む。
 
 質問とレビューの進み具合は `requests.state` で管理する。
@@ -225,11 +242,30 @@ stateDiagram-v2
 
 | 操作 | タスクの状態 | 依頼の状態 |
 | - | - | - |
-| 担当が `ask` または `submit` を呼ぶ | `draft` | `draft` |
-| 担当の `Stop` が届く | `waiting` | `review` |
+| 担当エージェントが `ask` または `submit` を呼ぶ | `draft` | `draft` |
+| 担当エージェントの `Stop` が届く | `waiting` | `review` |
 | オーケストレーターが `escalate` を選ぶ | `waiting` | `human` |
 | 質問に答えるか成果物を差し戻す | `working` | `answer` または `revise` |
 | 人間が成果物を承認する | `done` | `approve` |
+
+### 状態名の見直し案
+
+現行の値には担当エージェントの動作と依頼の状態が混在する。
+次の案ではタスクの工程を名詞で表し、次に動く主体を別に示す。
+SQLite の保存値は上の図のままである。
+
+| 現行の `tasks.status` | 工程名の案 | タスクの状況 | 次に処理する主体 |
+| - | - | - | - |
+| `assigned` | `startup` | 割り当て済みで会話の登録待ち | Mac の起動処理と `SessionStart` フック |
+| `working` | `execution` | 初回の作業または回答後の作業 | 担当エージェント |
+| `draft` | `handoff` | 質問または提出を保存済みで応答の終了待ち | 担当エージェントの `Stop` フック |
+| `waiting` | `review` | 質問への回答または成果物の判断待ち | オーケストレーター、または依頼を受けた人間 |
+| `attention` | `interruption` | 質問も提出もないまま応答が終了 | 状況を確認する人間と作業を再開する担当エージェント |
+| `done` | `completion` | 人間が成果物を承認済み | なし |
+
+差し戻し後の作業も `execution` に含める。
+`review` で誰が判断するかは `requests.state` で区別する。
+Inbox の `attention` は起動の遅れも知らせるため、タスクの中断を表す `interruption` と区別する。
 
 ## 待機中の会話への通知
 
@@ -270,11 +306,11 @@ Claude Code では受信側の `Stop` に `asyncRewake` を設定する。
 `home` の Inbox は一覧を表示している間、2秒ごとに更新する。
 人間が番号で依頼を選ぶと、その依頼 ID を固定して詳細を表示する。
 仕様の質問には `answer` で回答し、提出には `approve` または `revise` を返す。
-担当の起動処理は CLI の起動前にペイン ID を仮登録する。
+担当エージェントの起動処理は CLI の起動前にペイン ID を仮登録する。
 起動権が未取得の間と、取得から10秒を過ぎても `assigned` のままの場合は、Inbox に `attention` と表示する。
 この表示だけでは DB の `tasks.status` は変わらない。
 
-ペインを登録済みの依頼では `open` で担当のタブに移動できる。
+ペインを登録済みの依頼では `open` で担当エージェントのタブに移動できる。
 画面の切り替えには `home` を表示する Rex クライアントが1つだけ接続し、Remote Control が有効になっている必要がある。
 
 試作では `PermissionRequest` フックを登録せず、実行許可は元の CLI で判断する。
@@ -296,6 +332,12 @@ Claude Code では受信側の `Stop` に `asyncRewake` を設定する。
 実際の Codex と Claude Code を組み合わせた依頼から承認までの通し検証は残っている。
 特に Claude Code の待機中に通知が届く場合と、40秒を過ぎてから届く場合を分けて確認する。
 
+[^fetch]: [Git の fetch と参照の更新](<https://git-scm.com/docs/git-fetch>)
+[^auth]: [MCP の認可仕様](<https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization>)
+[^bearer]: [RFC 6750 の Bearer トークン保護要件](<https://www.rfc-editor.org/rfc/rfc6750#section-5>)
+[^api]: [Google AIP-121 のリソース指向設計](<https://google.aip.dev/121>)
+[^method]: [Google AIP-136 のカスタムメソッド](<https://google.aip.dev/136>)
+[^table]: [SQLite のテーブル名の規則](<https://www.sqlite.org/lang_createtable.html>)
 [^sdk]: [MCP Go SDK の StreamableHTTPHandler](<https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp#NewStreamableHTTPHandler>)
 [^sqlite]: [modernc\.org\/sqlite のドライバー](<https://pkg.go.dev/modernc.org/sqlite>)
 [^image]: [Distroless のイメージと起動方法](<https://github.com/GoogleContainerTools/distroless>)

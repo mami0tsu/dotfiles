@@ -3,15 +3,18 @@
 人間は Rex の `home` セッションで作業を依頼し、仕様の質問に答え、成果物を承認する。
 コマンドの実行許可を求められたときは、対象の CLI で判断する。
 
-Mac では Rex の Lua と Go 製の `rex-agent` が担当の起動と通知を受け持つ。
 連携用に常駐するのはローカルコンテナの MCP サーバーだけである。
 [起動手順と詳細設計](rex-orchestration-implementation.md)に、設定やデータの保存先をまとめた。
 
 ## 構成概要
 
 `home` の一方のペインで **オーケストレーター** に指示し、もう一方の **Inbox** で人間の判断が必要な依頼を開く。
-作業場所は [rex-workspaces](https://github.com/babarot/rex-workspaces) に合わせて、リポジトリごとにセッションを1つ、タスクごとにタブと Git worktree を1つずつ用意する。
-オーケストレーターと各担当は Codex CLI または Claude Code の標準の対話画面を使う。
+リポジトリごとにセッションを1つ、タスクごとにタブと Git worktree を1つずつ用意する。
+
+**担当エージェント**はオーケストレーターから依頼を受けて作業する。
+オーケストレーターと担当エージェントには、それぞれ Codex CLI または Claude Code を選べる。
+Mac 側の連携コマンド `rex-agent` は作業場所の準備、エージェントの起動、通知、Inbox の表示を受け持つ。
+各エージェントは MCP サーバーに直接接続する。
 
 ```mermaid
 flowchart TB
@@ -21,7 +24,7 @@ flowchart TB
             I["Inbox<br/>rex-agent inbox"]
         end
         subgraph Repo["リポジトリごとの Rex セッション"]
-            W["担当 CLI<br/>タスクごとのタブ"]
+            W["担当エージェント<br/>タスクごとのタブ"]
         end
         O --> K["rex-agent hook"]
         W --> K
@@ -52,14 +55,14 @@ flowchart TB
 | MCP サーバー | タスク、通知先、提出内容、回答を保存し、依頼ごとに回答者と対象を検証する |
 
 エージェントは Streamable HTTP で MCP ツールを呼び出す。
-この設計で追加するツールは `assign`、`ask`、`submit`、`receive`、`resolve` の5つとする。
+利用するツールは `assign`、`ask`、`submit`、`receive`、`resolve` の5つである。
 フックと Inbox は同じサーバーの HTTP API を使う。
 サーバーと Mac 側の起動処理を [agents/mcp](../../agents/mcp/) に置く。
 SQLite のデータは Docker の名前付きボリュームに残す。[^codex-mcp][^claude-mcp][^storage]
 
 サーバーの公開範囲は Mac 内に限定し、OrbStack の LAN 公開設定も確認する。
 サーバーは接続元を認証し、受け取った `Origin` を検証する。
-オーケストレーター、Inbox、各担当はそれぞれ別のトークンで接続する。
+オーケストレーター、Inbox、担当エージェントはそれぞれ別のトークンで接続する。
 コンテナには Mac の作業ディレクトリや Rex の制御ソケットをマウントしない。[^orb][^transport]
 
 ## タスクの起動
@@ -70,8 +73,9 @@ SQLite のデータは Docker の名前付きボリュームに残す。[^codex-
 `PostToolUse` は登録後にもう一度確認し、起動権を取得できた場合に `rex do new_session` を呼ぶ。
 `project` には Mac で解決した絶対パス、`agent` には `codex` または `claude` を渡す。
 [new_session](../../rex/sessions.lua) は `run_id` を [rex-agent worktrees](../../agents/mcp/cmd/rex-agent/worktrees.go) に渡す。
-同じリポジトリの担当用セッションがあれば `rex run` でタブを追加する。
-手動での起動手順と [既存のフック](../../rex/setup.lua) は維持する。[^workspaces][^codex-hooks][^claude-hooks][^ghq]
+`origin` の最新のデフォルトブランチを取得し、タスク専用の worktree を作る。
+同じリポジトリの担当エージェントのセッションがあれば `rex run` でタブを追加する。
+手動での起動手順と [既存のフック](../../rex/setup.lua) は維持する。[^codex-hooks][^claude-hooks][^ghq]
 
 ```mermaid
 sequenceDiagram
@@ -80,7 +84,7 @@ sequenceDiagram
     participant S as MCP サーバー
     participant R as Rex Lua
     participant G as rex-agent worktrees
-    participant W as 担当 CLI
+    participant W as 担当エージェント
     O->>K: PreToolUse で ghq の登録先を照合
     O->>S: assign で依頼を登録
     S-->>O: タスク ID と実行 ID
@@ -89,11 +93,11 @@ sequenceDiagram
     S-->>K: 実行 ID とリポジトリの相対パス
     K->>K: ghq で絶対パスを再確認
     K->>S: 実行 ID で起動権を取得
-    S-->>K: 初回のみ担当用トークンを発行
+    S-->>K: 初回のみ担当エージェント用トークンを発行
     K->>R: rex do new_session
     R->>G: project、agent、run_id を渡す
-    G->>G: worktree を作成し、セッションを作成または再利用
-    G->>W: タブで rex-agent を介して起動
+    G->>G: origin の最新のデフォルトブランチから worktree を作成
+    G->>W: 新規または既存のセッションにタブを開いて起動
     W->>S: SessionStart で会話とペインを登録
     W->>S: receive で指示と受け入れ条件を取得
     W->>S: resolve で受領を記録（ack）
@@ -101,19 +105,19 @@ sequenceDiagram
 
 サーバーは `assign` を確定するときに **実行 ID**（`run_id`）を発行する。
 Rex の Lua はこの ID を `rex-agent worktrees` の引数に渡す。
-担当の起動処理は ID を使って一時ファイルからトークンを読み、CLI の起動前にペイン ID（`REX_BLOCK`）を仮登録する。
-`SessionStart` で会話 ID が加わると、サーバーは担当のトークンから実行を特定し、通知先を確定する。
+起動処理は実行 ID を使って一時ファイルからトークンを読み、CLI の起動前にペイン ID（`REX_BLOCK`）を仮登録する。
+`SessionStart` で会話 ID が加わると、サーバーは担当エージェントのトークンから実行を特定し、通知先を確定する。
 `home` のオーケストレーターも起動時に通知先を登録する。
 
 ## 成果物のレビューと完了
 
-担当が `submit` で提出した差分と検証結果は、次の `Stop` まで保留される。
+担当エージェントが `submit` で提出した差分と検証結果は、次の `Stop` まで保留される。
 `Stop` は CLI が応答を終えるときに動くフックである。
 タスクが完了するのは、人間が Inbox で有効な提出を承認したときである。[^codex-hooks][^claude-hooks]
 
 ```mermaid
 sequenceDiagram
-    participant W as 担当 CLI
+    participant W as 担当エージェント
     participant S as MCP サーバー
     participant O as オーケストレーター
     participant I as Inbox
@@ -146,13 +150,13 @@ sequenceDiagram
 
 ## 仕様の質問と回答
 
-担当は `ask` で質問を登録し、応答を終える。
-サーバーは担当の `Stop` を受け取ったらオーケストレーターに質問を回す。
+担当エージェントは `ask` で質問を登録し、応答を終える。
+サーバーは担当エージェントの `Stop` を受け取ったらオーケストレーターに質問を回す。
 オーケストレーターは合意済みの仕様に基づいて回答できる場合に根拠を添えて答え、新たな判断が必要な場合は人間に尋ねる。
 
 ```mermaid
 sequenceDiagram
-    participant W as 担当 CLI
+    participant W as 担当エージェント
     participant S as MCP サーバー
     participant O as オーケストレーター
     participant I as Inbox
@@ -168,7 +172,7 @@ sequenceDiagram
         H->>I: 回答を入力
         I->>S: 依頼 ID と回答を送信（answer）
     end
-    S->>S: 担当宛ての回答イベントを保存
+    S->>S: 担当エージェント宛ての回答イベントを保存
     W->>S: receive で回答を取得
     W->>S: resolve で受領を記録（ack）
     W->>W: 同じ worktree で作業を再開
@@ -209,13 +213,12 @@ Inbox の `approve` は成果物の承認に限られ、コマンドの実行権
 
 | 状況 | 確認先と対応 |
 | - | - |
-| 担当のタブが開かない | 起動権が未取得の間と、取得から10秒を過ぎても会話が未登録の場合は Inbox に `attention` が表示される。再依頼の前に Rex でタブの有無を確認する |
-| 担当が質問も提出もせずに応答を終えた | 作業中のタスクは `attention` になる。Inbox でペインを開いて状況を確認する |
+| 担当エージェントのタブが開かない | 起動権が未取得の間と、取得から10秒を過ぎても会話が未登録の場合は Inbox に `attention` が表示される。再依頼の前に Rex でタブの有無を確認する |
+| 担当エージェントが質問も提出もせずに応答を終えた | 作業中のタスクは `attention` になる。Inbox でペインを開いて状況を確認する |
 | 会話への通知を受け取れなかった | 宛先の CLI で `receive` を呼ぶ。次のセッション開始時や入力時にもフックが未処理のイベントを照会する |
 | 同じ依頼に複数の回答が届いた | 最初の有効な回答だけが確定する。Inbox の一覧を再読込する |
 | コンテナを再起動した | Inbox は再接続する。質問、提出内容、未処理のイベントは SQLite に残る |
 
-[^workspaces]: [rex\-workspaces のレイアウトとスクリプトからの起動](<https://github.com/babarot/rex-workspaces/blob/main/docs/reference.md#scripting>)
 [^codex-hooks]: [Codex Hooks](<https://developers.openai.com/codex/hooks>)
 [^queue]: [Codex CLI の codex queue](<https://developers.openai.com/codex/cli/reference#codex-queue>)
 [^claude-hooks]: [Claude Code Hooks reference](<https://code.claude.com/docs/en/hooks>)
